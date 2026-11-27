@@ -1,0 +1,174 @@
+[
+    {
+        "term": "Objective",
+        "definition": "The intended result."
+    },
+    {
+        "term": "Scope",
+        "definition": "What shall and shall not be implemented."
+    },
+    {
+        "term": "Requirement",
+        "definition": "A condition the solution must satisfy."
+    },
+    {
+        "term": "Requirements Register",
+        "definition": "Inventory of requirements and their statuses."
+    },
+    {
+        "term": "Implementation Plan",
+        "definition": "Document defining how a solution shall be implemented and verified."
+    },
+    {
+        "term": "Implementation Phase",
+        "definition": "A bounded stage of development."
+    },
+    {
+        "term": "Task",
+        "definition": "A specific unit of work."
+    },
+    {
+        "term": "Technology Stack",
+        "definition": "Technologies used to construct, execute and deploy a solution."
+    },
+    {
+        "term": "Minimal Architecture",
+        "definition": "The simplest architecture satisfying approved requirements."
+    },
+    {
+        "term": "Mandatory Coding Policy",
+        "definition": "A rule that must be followed during implementation."
+    },
+    {
+        "term": "Technical Necessity",
+        "definition": "A concrete justification for a technical decision or change."
+    },
+    {
+        "term": "Smallest Viable Step",
+        "definition": "The smallest meaningful, independently verifiable implementation change."
+    },
+    {
+        "term": "Impacted File",
+        "definition": "A file requiring creation, modification or removal."
+    },
+    {
+        "term": "Atomic Integration",
+        "definition": "Changes that must be applied together."
+    },
+    {
+        "term": "Implementation Simplicity",
+        "definition": "Satisfaction of requirements without unnecessary complexity."
+    },
+    {
+        "term": "Least Code That Works",
+        "definition": "Minimum code necessary to satisfy approved requirements correctly."
+    },
+    {
+        "term": "Preservation of Working Functionality",
+        "definition": "Maintaining existing verified behavior."
+    },
+    {
+        "term": "Explicit Approval",
+        "definition": "Directly communicated authorization."
+    },
+    {
+        "term": "Verification",
+        "definition": "Establishing compliance with specified requirements."
+    },
+    {
+        "term": "Verification Gate",
+        "definition": "Mandatory checkpoint before progression."
+    },
+    {
+        "term": "HALT Condition",
+        "definition": "A condition that prevents further progression."
+    },
+    {
+        "term": "Acceptance Criteria",
+        "definition": "Conditions required for acceptance."
+    },
+    {
+        "term": "Implementation Status",
+        "definition": "Current state of implementation."
+    },
+    {
+        "term": "Verification Result",
+        "definition": "Recorded outcome of verification."
+    },
+    {
+        "term": "Definition of Done (DoD)",
+        "definition": "All conditions required to declare an effort complete."
+    },
+    {
+        "term": "Architecture",
+        "definition": "Organization of software elements and their relationships."
+    },
+    {
+        "term": "Component",
+        "definition": "Software element with a defined responsibility."
+    },
+    {
+        "term": "Module",
+        "definition": "Organized unit of related functionality."
+    },
+    {
+        "term": "Dependency",
+        "definition": "Software element required by another."
+    },
+    {
+        "term": "Abstraction",
+        "definition": "Simplified representation hiding implementation details."
+    },
+    {
+        "term": "Integration",
+        "definition": "Connecting software elements to operate together."
+    },
+    {
+        "term": "Codebase",
+        "definition": "Collection of project source and implementation files."
+    },
+    {
+        "term": "Code Reuse",
+        "definition": "Using existing code instead of reimplementing it."
+    },
+    {
+        "term": "Refactoring",
+        "definition": "Restructuring code without intentionally changing behavior."
+    },
+    {
+        "term": "Fallback",
+        "definition": "Alternative when the preferred implementation is unavailable."
+    },
+    {
+        "term": "Speculative Feature",
+        "definition": "Functionality introduced for an unapproved future requirement."
+    },
+    {
+        "term": "Unrelated Modification",
+        "definition": "Change outside the current implementation objective."
+    },
+    {
+        "term": "Test Coverage",
+        "definition": "Extent of verification performed."
+    },
+    {
+        "term": "Runtime Error",
+        "definition": "Error occurring during execution."
+    },
+    {
+        "term": "Production Build",
+        "definition": "Build intended for distribution or deployment."
+    },
+    {
+        "term": "Deployment",
+        "definition": "Making software available in its intended environment."
+    },
+    {
+        "term": "Compatibility",
+        "definition": "Ability to operate correctly together or across environments."
+    },
+    {
+        "term": "Superseded",
+        "definition": "Replaced by a newer approved alternative."
+    }
+]

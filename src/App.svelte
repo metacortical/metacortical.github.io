@@ -1,0 +1,974 @@
+<script>
+    import { LayoutGrid, Folder, Coins, TrendingUp, Terminal, Sun, Monitor } from 'lucide-svelte';
+    import { projects } from './data/projects.js';
+    import cseDictionary from './data/cseDictionary.json';
+    import ApplicationShortcut from './components/ApplicationShortcut.svelte';
+import AnimatedThemeToggler from './components/AnimatedThemeToggler.svelte';
+import ApplicationWindow from './components/ApplicationWindow.svelte';
+import Calculator from './applications/Calculator.svelte';
+import BootScreen from './components/BootScreen.svelte';
+import { onMount } from 'svelte';
+
+    const BOOT_DURATION = 2500;
+
+    const BOOT_STAGES = [
+        0,
+        300,
+        700,
+        760,
+        820,
+        880,
+        940,
+        1000,
+        1060,
+        1120,
+        1180,
+        1250,
+        1350,
+        1450,
+        1550,
+        1650,
+        1850,
+        2050,
+        2250,
+        BOOT_DURATION
+    ];
+
+const BOOT_STORAGE_KEY = 'developerDesktopBootCompleted';
+
+function getInitialBootStage() {
+    try {
+        if (localStorage.getItem(BOOT_STORAGE_KEY) === 'true') {
+            return BOOT_STAGES.length - 1;
+        }
+    } catch {
+        // Continue normally if storage is unavailable.
+    }
+
+    return 0;
+}
+
+let bootStage = $state(getInitialBootStage());
+
+    let bootProgress = $derived(
+        Math.min(100, Math.floor(
+            bootStage / (BOOT_STAGES.length - 2) * 100
+        ))
+    );
+
+    let bootCompleted = $derived(
+        bootStage === BOOT_STAGES.length - 1
+    );
+
+function startBootSequence() {
+    bootStage = 0;
+
+    const timers = BOOT_STAGES.slice(1).map(
+        (time, index) => setTimeout(() => {
+            bootStage = index + 1;
+
+            if (bootStage === BOOT_STAGES.length - 1) {
+                try {
+                    localStorage.setItem(BOOT_STORAGE_KEY, 'true');
+                } catch {
+                    // Boot completes even if storage is unavailable.
+                }
+            }
+        }, time)
+    );
+
+    return () => timers.forEach(clearTimeout);
+}
+
+onMount(() => {
+    if (!bootCompleted) {
+        return startBootSequence();
+    }
+});
+
+    function selectRandomDictionaryEntry() {
+        return cseDictionary[
+            Math.floor(Math.random() * cseDictionary.length)
+        ];
+    }
+
+    const TERMINAL_COMMAND = '$ cse --random --json';
+    const COMMAND_INTERVAL = 55;
+    const EXECUTION_DELAY = 350;
+    const OUTPUT_INTERVAL = 9;
+    const CURSOR_INTERVAL = 500;
+    const REFRESH_INTERVAL = 10000;
+    const MAX_OUTPUT_DURATION = 4000;
+
+    let dictionaryEntry = $state(selectRandomDictionaryEntry());
+    let selectedProject = $state(null);
+
+    let terminalCommand = $state('');
+    let terminalTokens = $state([]);
+    let visibleCharacters = $state(0);
+    let outputCompleted = $state(false);
+    let cursorVisible = $state(true);
+
+    let animationTimer;
+
+    let terminalVisible = $derived(bootStage >= 17);
+
+    function stopTerminalAnimation() {
+        clearTimeout(animationTimer);
+    }
+
+    function startTerminalAnimation() {
+        stopTerminalAnimation();
+
+        if (selectedProject) return;
+
+        terminalCommand = '';
+        visibleCharacters = 0;
+        outputCompleted = false;
+        cursorVisible = true;
+
+        terminalTokens = [
+            { text: '{\n    ', color: '#E2E8F0' },
+            { text: '"term"', color: '#93C5FD' },
+            { text: ': ', color: '#E2E8F0' },
+            {
+                text: JSON.stringify(dictionaryEntry.term),
+                color: '#86EFAC'
+            },
+            { text: ',\n    ', color: '#E2E8F0' },
+            { text: '"definition"', color: '#93C5FD' },
+            { text: ': ', color: '#E2E8F0' },
+            {
+                text: JSON.stringify(dictionaryEntry.definition),
+                color: '#86EFAC'
+            },
+            { text: '\n}', color: '#E2E8F0' }
+        ];
+
+        const totalCharacters = terminalTokens.reduce(
+            (total, token) => total + token.text.length,
+            0
+        );
+
+        const charactersPerTick = Math.max(
+            1,
+            Math.ceil(
+                totalCharacters * OUTPUT_INTERVAL /
+                MAX_OUTPUT_DURATION
+            )
+        );
+
+        function blinkCursor() {
+            cursorVisible = !cursorVisible;
+
+            animationTimer = setTimeout(
+                blinkCursor,
+                CURSOR_INTERVAL
+            );
+        }
+
+        function typeOutput() {
+            visibleCharacters = Math.min(
+                totalCharacters,
+                visibleCharacters + charactersPerTick
+            );
+
+            if (visibleCharacters < totalCharacters) {
+                animationTimer = setTimeout(
+                    typeOutput,
+                    OUTPUT_INTERVAL
+                );
+            } else {
+                outputCompleted = true;
+                cursorVisible = true;
+
+                animationTimer = setTimeout(
+                    blinkCursor,
+                    CURSOR_INTERVAL
+                );
+            }
+        }
+
+        function typeCommand() {
+            terminalCommand = TERMINAL_COMMAND.slice(
+                0,
+                terminalCommand.length + 1
+            );
+
+            if (terminalCommand.length < TERMINAL_COMMAND.length) {
+                animationTimer = setTimeout(
+                    typeCommand,
+                    COMMAND_INTERVAL
+                );
+            } else {
+                animationTimer = setTimeout(
+                    typeOutput,
+                    EXECUTION_DELAY
+                );
+            }
+        }
+
+        typeCommand();
+    }
+
+    function getVisibleToken(index) {
+        const offset = terminalTokens
+            .slice(0, index)
+            .reduce(
+                (total, token) => total + token.text.length,
+                0
+            );
+
+        return terminalTokens[index].text.slice(
+            0,
+            Math.max(0, visibleCharacters - offset)
+        );
+    }
+
+    function selectProject(project) {
+        stopTerminalAnimation();
+        selectedProject = project;
+    }
+
+    $effect(() => {
+        if (!terminalVisible) return;
+
+        const initialTimer = setTimeout(
+            startTerminalAnimation,
+            0
+        );
+
+        const refreshTimer = setInterval(() => {
+            dictionaryEntry = selectRandomDictionaryEntry();
+            startTerminalAnimation();
+        }, REFRESH_INTERVAL);
+
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(refreshTimer);
+            stopTerminalAnimation();
+        };
+    });
+
+let launcherOpen = $state(false);
+let activeApplication = $state(null);
+
+const applications = [
+    'Calculator',
+    'Clock',
+    'Calendar',
+    'Notebook',
+    'Mines',
+    'Reboot...'
+];
+
+    function toggleLauncher() {
+        launcherOpen = !launcherOpen;
+    }
+
+function launchApplication(application) {
+    launcherOpen = false;
+
+    if (application === 'Calculator') {
+        activeApplication = application;
+    } else if (application === 'Reboot...') {
+        try {
+            localStorage.removeItem(BOOT_STORAGE_KEY);
+        } catch {
+            // Continue if storage is unavailable.
+        }
+
+        location.reload();
+    }
+}
+
+function handleOutsideClick(event) {
+    if (!bootCompleted) return;
+        if (!event.target.closest('[data-launcher]')) {
+            launcherOpen = false;
+        }
+    }
+
+function handleKeyDown(event) {
+    if (!bootCompleted) return;
+        if (event.key === 'Escape') {
+            launcherOpen = false;
+        }
+    }
+</script>
+
+<svelte:window
+    onclick={handleOutsideClick}
+    onkeydown={handleKeyDown}
+/>
+
+{#if bootStage < 2}
+    <div
+        class="boot-black-screen"
+        class:fade-out={bootStage >= 1}
+    ></div>
+{/if}
+
+{#if !bootCompleted}
+    <div
+        class="boot-loading-panel"
+        class:fade-out={bootStage >= 18}
+    >
+        <BootScreen progress={bootProgress} />
+    </div>
+{/if}
+
+<div
+    class="flex min-h-screen flex-col"
+    inert={!bootCompleted}
+>
+
+<div
+    class="flex justify-end px-4 py-3"
+    class:invisible={bootStage < 15}
+>
+    <AnimatedThemeToggler />
+</div>
+
+    <main class="grid flex-1 content-start gap-6 p-4 lg:grid-cols-[160px_minmax(0,1fr)]">
+
+        <section aria-label="Desktop applications"
+            class="grid grid-cols-2 content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
+
+{#each projects as project, i}
+    <div
+        class="contents"
+        class:invisible={bootStage < 11 + i}
+    >
+        <ApplicationShortcut
+            {project}
+            onselect={selectProject}
+        />
+    </div>
+{/each}
+
+<div
+    class="flex flex-col items-center gap-2 p-3 text-center"
+    class:invisible={bootStage < 13}
+>
+    <svg
+        class="size-12"
+        viewBox="0 0 48 48"
+                    aria-hidden="true"
+                >
+                    <rect
+                        x="0.5" y="0.5"
+                        width="47" height="47"
+                        rx="11"
+                        fill="#111827"
+                        stroke="#64748B"
+                    />
+
+                    <path
+                        d="M9 14L18 23L9 32 M23 32H37"
+                        fill="none"
+                        stroke="#E2E8F0"
+                        stroke-width="3"
+                    />
+                </svg>
+
+                <span class="text-sm">Terminal</span>
+            </div>
+
+<div
+    class="flex flex-col items-center gap-2 p-3 text-center"
+    class:invisible={bootStage < 14}
+>
+    <svg
+        class="size-12"
+        viewBox="0 0 64 64"
+                    aria-hidden="true"
+                >
+                    <defs>
+                        <linearGradient id="bin-body" x2="1" y2=".2">
+                            <stop stop-color="#8495AB" />
+                            <stop offset="26%" stop-color="#F1F5F9" />
+                            <stop offset="55%" stop-color="#CBD5E1" />
+                            <stop offset="100%" stop-color="#64748B" />
+                        </linearGradient>
+
+                        <linearGradient id="bin-inner" x2="0" y2="1">
+                            <stop stop-color="#334155" />
+                            <stop offset="100%" stop-color="#94A3B8" />
+                        </linearGradient>
+
+                        <linearGradient id="bin-rim" x2="0" y2="1">
+                            <stop stop-color="#FFFFFF" />
+                            <stop offset="50%" stop-color="#CBD5E1" />
+                            <stop offset="100%" stop-color="#94A3B8" />
+                        </linearGradient>
+
+                        <linearGradient id="bin-green" x2="1" y2="1">
+                            <stop stop-color="#86EFAC" />
+                            <stop offset="50%" stop-color="#22C55E" />
+                            <stop offset="100%" stop-color="#166534" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Ground shadow -->
+                    <ellipse
+                        cx="32" cy="59"
+                        rx="22" ry="4"
+                        fill="#000000"
+                        opacity="0.2"
+                    />
+
+                    <!-- Metallic container -->
+                    <path
+                        d="M8 15L14 53C16 64 48 64 50 53L56 15Z"
+                        fill="url(#bin-body)"
+                        stroke="#94A3B8"
+                    />
+
+                    <!-- Upper metallic rim -->
+                    <ellipse
+                        cx="32" cy="15"
+                        rx="24" ry="10"
+                        fill="url(#bin-rim)"
+                        stroke="#E2E8F0"
+                    />
+
+                    <!-- Container interior -->
+                    <ellipse
+                        cx="32" cy="15"
+                        rx="20" ry="7"
+                        fill="url(#bin-inner)"
+                    />
+
+                    <!-- Surface reflection -->
+                    <path
+                        d="M11 23L16 51Q18 55 22 56L19 25Z"
+                        fill="#FFFFFF"
+                        opacity="0.35"
+                    />
+
+                    <!-- Side shading -->
+                    <path
+                        d="M49 24L45 53"
+                        stroke="#475569"
+                        stroke-width="2"
+                        opacity="0.4"
+                    />
+
+                    <!-- Recycling symbol -->
+                    <g
+transform="translate(32 42)"
+                        fill="url(#bin-green)"
+                        stroke="#166534"
+                        stroke-width="0.45"
+                        stroke-linejoin="round"
+                    >
+                        {#each [0, 120, 240] as angle}
+                            <path
+                                transform={`rotate(${angle})`}
+                                d="M-11 -3L-5 -13Q-3 -16 0 -13L5 -5L9 -7L6 4L-5 1L-1 -2L-4 -7L-7 0Z"
+                            />
+                        {/each}
+                    </g>
+                </svg>
+                <span class="text-sm">Recycle Bin</span>
+            </div>
+
+        </section>
+
+    </main>
+
+    {#snippet consoleContent()}
+
+            <div class="space-y-4 p-4 font-mono text-sm break-words">
+
+                {#if selectedProject}
+
+                    <p class="text-[var(--desktop-accent)]">
+                        $ portfolio --project
+                    </p>
+
+                    <p class="font-semibold">{selectedProject.name}</p>
+
+                    <p>{selectedProject.description}</p>
+
+                    <div>
+                        <p class="text-[var(--desktop-accent)]">
+                            Technologies:
+                        </p>
+
+                        <p>{selectedProject.technologies.join(', ')}</p>
+                    </div>
+
+                    {#if selectedProject.achievement}
+                        <div>
+                            <p class="text-[var(--desktop-accent)]">
+                                Technical achievement:
+                            </p>
+                            <p>{selectedProject.achievement}</p>
+                        </div>
+                    {/if}
+
+                    {#if selectedProject.screenshot}
+                        <img
+                            src={selectedProject.screenshot}
+                            alt={`${selectedProject.name} application screenshot`}
+                            class="h-auto max-w-full rounded-lg border border-[var(--desktop-border)]"
+                            loading="lazy"
+                        />
+                    {/if}
+
+                    {#if selectedProject.demoUrl}
+                        <p>
+                            <a
+                                href={selectedProject.demoUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="text-[#93C5FD] underline"
+                            >
+                                Launch Demo (opens in a new tab)
+                            </a>
+                        </p>
+                    {/if}
+
+                    {#if selectedProject.sourceUrl}
+                        <p>
+                            <a
+                                href={selectedProject.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="text-[#93C5FD] underline"
+                            >
+                                View Source (opens in a new tab)
+                            </a>
+                        </p>
+                    {/if}
+
+                {:else}
+
+                    <p class="text-[var(--desktop-accent)]">
+                        $ portfolio --info
+                    </p>
+
+                    <p>Software Engineering Portfolio</p>
+
+                    <div>
+                        <p>Interactive applications</p>
+                        <p>Physics simulations</p>
+                        <p>Technical experiments</p>
+                    </div>
+
+                    <p class="text-[var(--desktop-accent)]">
+                        Select an application to explore.
+                    </p>
+
+                {/if}
+
+            </div>
+
+    {/snippet}
+
+<section
+    class:invisible={bootStage < 16}
+    aria-label="Welcome window mockup"
+        class="pointer-events-none fixed left-[190px] top-[320px] lg:top-14 z-[5] h-[280px] w-[458px] overflow-hidden rounded-xl border border-[#64748B] bg-[#101827] text-slate-100 shadow-xl"
+    >
+        <div class="flex h-[38px] items-center justify-between bg-[#223146] px-4 text-xs">
+            <span>◈ Welcome — Software Engineering Portfolio</span>
+
+            <div class="flex items-center gap-4 text-xl leading-none text-[#CBD5E1]">
+                <span>−</span>
+                <span>□</span>
+                <span>×</span>
+            </div>
+        </div>
+
+        <div class="px-6 py-5">
+            <p class="text-[10px] tracking-[0.2em] text-[#93C5FD]">
+                SOFTWARE DELIVERY FACTORY
+            </p>
+
+            <h2 class="mt-2 text-2xl font-bold text-[#F8FAFC]">
+                From Idea to Delivery.
+            </h2>
+
+            <p class="mt-1 text-[15px] text-[#A5B4FC]">
+                Concept. Engineering. Execution. Delivery.
+            </p>
+
+            <p class="mt-4 text-xs leading-relaxed text-[#CBD5E1]">
+                Transforming ideas into working software through disciplined engineering, verification, and delivery.
+            </p>
+
+            <div class="mt-5 inline-flex rounded-md bg-[#2563EB] px-7 py-2 text-xs font-medium text-white">
+                Explore projects
+            </div>
+        </div>
+    </section>
+
+<section
+    class:invisible={bootStage < 17}
+    aria-label="Terminal window"
+        class="fixed right-8 bottom-20 z-10 w-[410px] overflow-hidden rounded-xl border border-[#64748B] bg-[#020617] text-white shadow-lg"
+    >
+        <div class="flex h-8 items-center justify-between border-b border-[#1E293B] bg-[#1E2E44] px-4 text-sm text-[#E2E8F0]">
+            <span>&gt;_ Terminal</span>
+
+            <div class="flex items-center gap-4 text-xl leading-none text-[#E2E8F0]">
+                <span>−</span>
+                <span>□</span>
+                <span>×</span>
+            </div>
+        </div>
+
+        <div class="max-h-[60vh] overflow-y-auto">
+            {#if selectedProject}
+                {@render consoleContent()}
+            {:else}
+                <div class="space-y-4 px-5 py-4 font-mono text-[14px] leading-relaxed">
+                    <p class="text-[#93C5FD]">{terminalCommand}</p>
+
+                    <pre class="whitespace-pre-wrap break-words text-[#E2E8F0]">{#each terminalTokens as token, i}<span style:color={token.color}>{getVisibleToken(i)}</span>{/each}</pre>
+
+                    {#if outputCompleted}
+                        <p class="text-[#93C5FD]">$ <span class:invisible={!cursorVisible}>_</span></p>
+                    {/if}
+                </div>
+            {/if}
+        </div>
+    </section>
+
+    {#if activeApplication === 'Calculator'}
+        <ApplicationWindow
+            title="Calculator"
+            onclose={() => activeApplication = null}
+        >
+            <Calculator />
+        </ApplicationWindow>
+    {/if}
+
+<footer
+    class="relative z-20 mx-3 mb-3 flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-4 text-white shadow-lg backdrop-blur-md"
+    class:invisible={bootStage < 2}
+>
+
+        <div class="flex items-center gap-4">
+<div
+    class="relative"
+    class:invisible={bootStage < 3}
+    data-launcher
+>
+                <button
+                    type="button"
+                    onclick={toggleLauncher}
+                    aria-label="Application launcher"
+                    aria-expanded={launcherOpen}
+                    aria-controls="application-launcher"
+                    class="flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-400"
+                    class:bg-slate-700={launcherOpen}
+                >
+                    <LayoutGrid size={24} class="text-blue-400" />
+                </button>
+
+                {#if launcherOpen}
+                    <section
+                        id="application-launcher"
+                        aria-label="Applications"
+                        class="absolute bottom-full left-0 mb-3 w-[280px] overflow-hidden rounded-xl border border-[#93A9C4] bg-[#F1F5F9] shadow-2xl"
+                    >
+                        <!-- Menu header -->
+                        <div class="flex items-center gap-3 bg-[#234F91] p-4">
+                            <Monitor
+                                size={24}
+                                class="text-[#BFDBFE]"
+                            />
+
+                            <div>
+                                <p class="font-semibold text-white">
+                                    Developer Desktop
+                                </p>
+
+                                <p class="text-xs text-[#BFDBFE]">
+                                    Applications
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Application shortcuts -->
+                        <div class="space-y-1 p-2">
+                            {#each applications as application}
+                                <button
+                                    type="button"
+                                    onclick={() => launchApplication(application)}
+                                    class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] focus-visible:outline-2 focus-visible:outline-blue-500 active:bg-[#BFDBFE]"
+                                >
+                                    <svg
+                                        class="size-9 shrink-0"
+                                        viewBox="0 0 48 48"
+                                        aria-hidden="true"
+                                    >
+                                        {#if application === 'Calculator'}
+                                            <defs>
+                                                <linearGradient id="launcher-calculator" x2="1" y2="1">
+                                                    <stop stop-color="#F8FAFC" />
+                                                    <stop offset="100%" stop-color="#64748B" />
+                                                </linearGradient>
+                                            </defs>
+
+                                            <rect x="9" y="2"
+                                                width="30" height="44" rx="4"
+                                                fill="url(#launcher-calculator)"
+                                                stroke="#94A3B8" />
+
+                                            <rect x="13" y="7"
+                                                width="22" height="11" rx="2"
+                                                fill="#B5DBA3" />
+
+                                            <text x="32" y="15"
+                                                fill="#365314"
+                                                font-size="8"
+                                                text-anchor="end">123</text>
+
+                                            {#each Array.from({ length: 9 }) as _, i}
+                                                <rect
+                                                    x={13 + (i % 3) * 8}
+                                                    y={23 + Math.floor(i / 3) * 7}
+                                                    width="6"
+                                                    height="5"
+                                                    rx="1"
+                                                    fill={i === 8 ? '#2563EB' : '#475569'}
+                                                />
+                                            {/each}
+
+                                        {:else if application === 'Clock'}
+                                            <defs>
+                                                <linearGradient id="launcher-clock" x2="1" y2="1">
+                                                    <stop stop-color="#FFFFFF" />
+                                                    <stop offset="100%" stop-color="#64748B" />
+                                                </linearGradient>
+                                            </defs>
+
+                                            <circle cx="24" cy="24" r="22"
+                                                fill="url(#launcher-clock)"
+                                                stroke="#94A3B8" />
+
+                                            <circle cx="24" cy="24" r="18"
+                                                fill="#F8FAFC"
+                                                stroke="#64748B" />
+
+                                            {#each [0, 90, 180, 270] as angle}
+                                                <path
+                                                    d="M24 8V12"
+                                                    transform={`rotate(${angle} 24 24)`}
+                                                    stroke="#475569"
+                                                    stroke-width="2"
+                                                />
+                                            {/each}
+
+                                            <path
+                                                d="M24 13V24L34 29"
+                                                stroke="#334155"
+                                                stroke-width="2.8"
+                                                fill="none"
+                                                stroke-linecap="round"
+                                            />
+
+                                            <circle cx="24" cy="24" r="2"
+                                                fill="#DC2626" />
+
+                                        {:else if application === 'Calendar'}
+                                            <rect x="4" y="7"
+                                                width="40" height="37" rx="4"
+                                                fill="#CBD5E1"
+                                                stroke="#94A3B8" />
+
+                                            <rect x="5" y="8"
+                                                width="38" height="13" rx="3"
+                                                fill="#DC2626" />
+
+                                            <rect x="8" y="21"
+                                                width="32" height="19" rx="1"
+                                                fill="#FFFFFF" />
+
+                                            <path
+                                                d="M14 3V12M34 3V12"
+                                                stroke="#64748B"
+                                                stroke-width="4"
+                                                stroke-linecap="round"
+                                            />
+
+                                            <text
+                                                x="24"
+                                                y="36"
+                                                text-anchor="middle"
+                                                fill="#334155"
+                                                font-size="15"
+                                                font-weight="bold"
+                                            >26</text>
+
+                                        {:else if application === 'Notebook'}
+                                            <rect x="9" y="3"
+                                                width="32" height="42" rx="3"
+                                                fill="#94A3B8" />
+
+                                            <rect x="6" y="3"
+                                                width="31" height="39" rx="3"
+                                                fill="#FFFDF0"
+                                                stroke="#94A3B8" />
+
+                                            <path
+                                                d="M15 13H32M15 20H32M15 27H32M15 34H32"
+                                                stroke="#93C5FD"
+                                                stroke-width="1.5"
+                                            />
+
+                                            {#each [8, 17, 26, 35] as y}
+                                                <path
+                                                    d={`M4 ${y}H12`}
+                                                    stroke="#64748B"
+                                                    stroke-width="3"
+                                                    stroke-linecap="round"
+                                                />
+                                            {/each}
+
+                                            <path
+                                                d="M28 34L39 12L43 14L32 36L26 39Z"
+                                                fill="#FBBF24"
+                                                stroke="#B45309"
+                                            />
+
+                                        {:else if application === 'Mines'}
+                                            <defs>
+                                                <radialGradient
+                                                    id="launcher-mine"
+                                                    cx="30%"
+                                                    cy="25%"
+                                                    r="80%"
+                                                >
+                                                    <stop stop-color="#94A3B8" />
+                                                    <stop offset="50%" stop-color="#475569" />
+                                                    <stop offset="100%" stop-color="#0F172A" />
+                                                </radialGradient>
+                                            </defs>
+
+                                            {#each [0, 45, 90, 135] as angle}
+                                                <rect
+                                                    x="21"
+                                                    y="1"
+                                                    width="6"
+                                                    height="46"
+                                                    rx="2"
+                                                    transform={`rotate(${angle} 24 24)`}
+                                                    fill="#334155"
+                                                />
+                                            {/each}
+
+                                            <circle
+                                                cx="24"
+                                                cy="24"
+                                                r="16"
+                                                fill="url(#launcher-mine)"
+                                                stroke="#334155"
+                                            />
+
+                                            <ellipse
+                                                cx="19"
+                                                cy="17"
+                                                rx="6"
+                                                ry="4"
+                                                fill="#FFFFFF"
+                                                opacity="0.45"
+                                            />
+
+                                        {:else if application === 'Reboot...'}
+                                            <rect
+                                                x="5"
+                                                y="5"
+                                                width="38"
+                                                height="38"
+                                                rx="6"
+                                                fill="#1F2937"
+                                                stroke="#475569"
+                                            />
+
+                                            <path
+                                                d="M24 12V23M17 16A12 12 0 1 0 31 16"
+                                                fill="none"
+                                                stroke="#F8FAFC"
+                                                stroke-width="2.5"
+                                                stroke-linecap="round"
+                                            />
+                                        {/if}
+                                    </svg>
+
+                                    <span>{application}</span>
+                                </button>
+                            {/each}
+                        </div>
+
+                        <!-- Menu footer -->
+                        <div class="bg-[#234F91] px-3 py-2 text-right text-xs text-[#DBEAFE]">
+                            Developer Workspace
+                        </div>
+                    </section>
+                {/if}
+            </div>
+
+<Folder
+    size={28}
+    fill="#FDE68A"
+    class={`text-yellow-400 ${bootStage < 4 ? 'invisible' : ''}`}
+/>
+
+<Coins
+    size={28}
+    fill="#FBBF24"
+    class={`text-yellow-200 ${bootStage < 5 ? 'invisible' : ''}`}
+/>
+
+<div
+    class="flex size-8 items-center justify-center rounded-md bg-emerald-800"
+    class:invisible={bootStage < 6}
+>
+                <TrendingUp size={24} class="text-emerald-300" />
+            </div>
+
+<div
+    class="relative flex size-8 items-center justify-center rounded-md bg-slate-700"
+    class:invisible={bootStage < 7}
+>
+                <Terminal size={22} class="text-slate-200" />
+
+                <div class="absolute bottom-0.5 h-0.5 w-3 rounded-full bg-blue-300"></div>
+            </div>
+        </div>
+
+<span
+    class="absolute left-1/2 hidden -translate-x-1/2 text-[10px] tracking-[0.2em] text-slate-200 md:block"
+    class:invisible={bootStage < 8}
+>
+            DEVELOPER DESKTOP
+        </span>
+
+        <div class="flex items-center gap-5">
+<Sun
+    size={24}
+    class={`text-yellow-400 ${bootStage < 9 ? 'invisible' : ''}`}
+/>
+
+<div
+    class="text-center text-[10px] leading-tight"
+    class:invisible={bootStage < 10}
+>
+                <div>{new Date().toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })}</div>
+
+                <div>{new Date().toLocaleDateString()}</div>
+            </div>
+        </div>
+
+    </footer>
+
+</div>

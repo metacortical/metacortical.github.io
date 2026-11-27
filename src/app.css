@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+    --desktop-background: #0F172A;
+    --desktop-surface: #1E293B;
+    --desktop-border: #334155;
+    --desktop-accent: #93C5FD;
+    --desktop-text: #F1F5F9;
+}
+
+:root[data-theme="day"] {
+    --desktop-background: #E2E8F0;
+    --desktop-surface: #F8FAFC;
+    --desktop-border: #CBD5E1;
+    --desktop-accent: #1D4ED8;
+    --desktop-text: #1E293B;
+}
+
+body {
+    @apply font-sans;
+    background-color: var(--desktop-background);
+    color: var(--desktop-text);
+}
+
+body {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+:root[data-theme="night"] body {
+    background-image: url('./assets/wallpaper-night.jpg');
+}
+
+:root[data-theme="day"] body {
+    background-image: url('./assets/wallpaper-day.jpg');
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+.boot-black-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: #000;
+    opacity: 1;
+    transition: opacity 400ms linear;
+    pointer-events: none;
+}
+
+.boot-black-screen.fade-out {
+    opacity: 0;
+}
+
+.boot-loading-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    opacity: 1;
+    transition: opacity 250ms linear;
+    pointer-events: none;
+}
+
+.boot-loading-panel.fade-out {
+    opacity: 0;
+}
