@@ -1,15 +1,48 @@
 <script>
-    import { LayoutGrid, Folder, Coins, TrendingUp, Terminal, Sun, Monitor } from 'lucide-svelte';
+    import {
+        LayoutGrid,
+        Folder,
+        Coins,
+        TrendingUp,
+        Terminal,
+        Sun,
+        Monitor,
+        Calculator as CalculatorIcon,
+        Clock as ClockIcon,
+        CalendarDays as CalendarIcon
+    } from 'lucide-svelte';
     import { projects } from './data/projects.js';
     import cseDictionary from './data/cseDictionary.json';
     import ApplicationShortcut from './components/ApplicationShortcut.svelte';
 import AnimatedThemeToggler from './components/AnimatedThemeToggler.svelte';
 import ApplicationWindow from './components/ApplicationWindow.svelte';
+import ExplorerWindow from './components/ExplorerWindow.svelte';
 import Calculator from './applications/Calculator.svelte';
+import Clock from './applications/Clock.svelte';
+import Calendar from './applications/Calendar.svelte';
 import BootScreen from './components/BootScreen.svelte';
 import { onMount } from 'svelte';
 
-    const BOOT_DURATION = 2500;
+let toolbarDateTime = $state(new Date());
+
+onMount(() => {
+    let timer;
+
+    function updateToolbarDateTime() {
+        toolbarDateTime = new Date();
+
+        timer = setTimeout(
+            updateToolbarDateTime,
+            60000 - (Date.now() % 60000)
+        );
+    }
+
+    updateToolbarDateTime();
+
+    return () => clearTimeout(timer);
+});
+
+const BOOT_DURATION = 2500;
 
     const BOOT_STAGES = [
         0,
@@ -26,6 +59,8 @@ import { onMount } from 'svelte';
         1250,
         1350,
         1450,
+        1500,
+        1525,
         1550,
         1650,
         1850,
@@ -111,7 +146,7 @@ onMount(() => {
 
     let animationTimer;
 
-    let terminalVisible = $derived(bootStage >= 17);
+    let terminalVisible = $derived(bootStage >= 19);
 
     function stopTerminalAnimation() {
         clearTimeout(animationTimer);
@@ -226,9 +261,8 @@ onMount(() => {
     }
 
     function selectProject(project) {
-        stopTerminalAnimation();
-        selectedProject = project;
-    }
+    // Interaction intentionally deferred.
+	}
 
     $effect(() => {
         if (!terminalVisible) return;
@@ -253,6 +287,100 @@ onMount(() => {
 let launcherOpen = $state(false);
 let activeApplication = $state(null);
 
+let activeFolder = $state(null);
+let selectedFolder = $state(null);
+
+let folderPointerType = 'mouse';
+
+const desktopFolders = [
+    'Local Apps',
+    'Demos'
+];
+
+const desktopProjects = [
+    projects.find(
+        project => project.name === 'Coin Pusher Simulator'
+    ),
+    projects.find(
+        project => project.name === 'Stock Ticker Monitor'
+    )
+].filter(Boolean);
+
+const localApps = [
+    {
+        name: 'Calculator',
+        icon: CalculatorIcon,
+        color: '#64748B'
+    },
+    {
+        name: 'Clock',
+        icon: ClockIcon,
+        color: '#64748B'
+    },
+    {
+        name: 'Calendar',
+        icon: CalendarIcon,
+        color: '#DC2626'
+    }
+];
+
+function isValidDemoUrl(url) {
+    try {
+        const parsed = new URL(url);
+
+        return (
+            parsed.protocol === 'https:' ||
+            parsed.protocol === 'http:'
+        );
+    } catch {
+        return false;
+    }
+}
+
+const demos = projects.map(project => ({
+    name: project.name,
+    icon: project.icon,
+    demoUrl: project.demoUrl,
+    external: true,
+    disabled: !isValidDemoUrl(project.demoUrl)
+}));
+
+function handleFolderClick(event, folder) {
+    selectedFolder = folder;
+
+    if (
+        event.detail === 0 ||
+        folderPointerType === 'touch' ||
+        folderPointerType === 'pen'
+    ) {
+        activeFolder = folder;
+    }
+}
+
+function handleFolderDoubleClick(folder) {
+    if (folderPointerType === 'mouse') {
+        activeFolder = folder;
+    }
+}
+
+function activateExplorerShortcut(item) {
+    if (item.disabled) return;
+
+    if (item.external) {
+        if (isValidDemoUrl(item.demoUrl)) {
+            window.open(
+                item.demoUrl,
+                '_blank',
+                'noopener,noreferrer'
+            );
+        }
+
+        return;
+    }
+
+    launchApplication(item.name);
+}
+
 const applications = [
     'Calculator',
     'Clock',
@@ -269,9 +397,13 @@ const applications = [
 function launchApplication(application) {
     launcherOpen = false;
 
-    if (application === 'Calculator') {
-        activeApplication = application;
-    } else if (application === 'Reboot...') {
+if (
+    application === 'Calculator' ||
+    application === 'Clock' ||
+    application === 'Calendar'
+) {
+    activeApplication = application;
+} else if (application === 'Reboot...') {
         try {
             localStorage.removeItem(BOOT_STORAGE_KEY);
         } catch {
@@ -312,30 +444,30 @@ function handleKeyDown(event) {
 {#if !bootCompleted}
     <div
         class="boot-loading-panel"
-        class:fade-out={bootStage >= 18}
+class:fade-out={bootStage >= 20}
     >
         <BootScreen progress={bootProgress} />
     </div>
 {/if}
 
 <div
-    class="flex min-h-screen flex-col"
+    class="flex min-h-dvh flex-col lg:min-h-screen"
     inert={!bootCompleted}
 >
 
 <div
     class="flex justify-end px-4 py-3"
-    class:invisible={bootStage < 15}
+class:invisible={bootStage < 17}
 >
     <AnimatedThemeToggler />
 </div>
 
-    <main class="grid flex-1 content-start gap-6 p-4 lg:grid-cols-[160px_minmax(0,1fr)]">
+<main class="grid content-start gap-6 p-4 lg:flex-1 lg:grid-cols-[160px_minmax(0,1fr)]">
 
-        <section aria-label="Desktop applications"
-            class="grid grid-cols-2 content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
+        <section aria-label="Desktop applications"            
+            class="grid grid-cols-2 content-start gap-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-1 lg:gap-1">
 
-{#each projects as project, i}
+{#each desktopProjects as project, i}
     <div
         class="contents"
         class:invisible={bootStage < 11 + i}
@@ -375,9 +507,91 @@ function handleKeyDown(event) {
                 <span class="text-sm">Terminal</span>
             </div>
 
+{#each desktopFolders as folder, i}
+    <button
+        type="button"
+        aria-label={`Open ${folder}`}
+        onpointerdown={(event) => {
+            folderPointerType = event.pointerType;
+        }}
+        onclick={(event) =>
+            handleFolderClick(event, folder)}
+        ondblclick={() =>
+            handleFolderDoubleClick(folder)}
+        class="explorer-shortcut flex cursor-pointer select-none flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center focus-visible:outline-2 focus-visible:outline-[var(--desktop-accent)]"
+        class:selected={selectedFolder === folder}
+        class:invisible={bootStage < 14 + i}
+    >
+        <svg
+            class="size-12"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+        >
+            <defs>
+                <linearGradient
+                    id={`folder-back-${i}`}
+                    x2="0"
+                    y2="1"
+                >
+                    <stop stop-color="#F8D477" />
+                    <stop offset="100%"
+                        stop-color="#C58A27" />
+                </linearGradient>
+
+                <linearGradient
+                    id={`folder-front-${i}`}
+                    x2="0"
+                    y2="1"
+                >
+                    <stop stop-color="#FFF0BA" />
+                    <stop offset="45%"
+                        stop-color="#F8D477" />
+                    <stop offset="100%"
+                        stop-color="#E6AD43" />
+                </linearGradient>
+            </defs>
+
+            <!-- Folder shadow -->
+            <ellipse
+                cx="32"
+                cy="57"
+                rx="27"
+                ry="4"
+                fill="#000000"
+                opacity="0.18"
+            />
+
+            <!-- Rear folder -->
+            <path
+                d="M4 19V10Q4 6 9 6H24L32 14H55Q60 14 60 19V53H4Z"
+                fill={`url(#folder-back-${i})`}
+                stroke="#B7791F"
+            />
+
+            <!-- Front folder -->
+            <path
+                d="M5 23H59Q62 23 61 27L56 54H8L3 27Q2 23 5 23Z"
+                fill={`url(#folder-front-${i})`}
+                stroke="#C58A27"
+                stroke-linejoin="round"
+            />
+
+            <!-- Upper reflection -->
+            <path
+                d="M7 25H57"
+                stroke="#FFF5D3"
+                stroke-width="2"
+                stroke-linecap="round"
+            />
+        </svg>
+
+        <span class="text-sm">{folder}</span>
+    </button>
+{/each}
+
 <div
     class="flex flex-col items-center gap-2 p-3 text-center"
-    class:invisible={bootStage < 14}
+    class:invisible={bootStage < 16}
 >
     <svg
         class="size-12"
@@ -569,21 +783,21 @@ transform="translate(32 42)"
     {/snippet}
 
 <section
-    class:invisible={bootStage < 16}
+    class:invisible={bootStage < 18}
     aria-label="Welcome window mockup"
-        class="pointer-events-none fixed left-[190px] top-[320px] lg:top-14 z-[5] h-[280px] w-[458px] overflow-hidden rounded-xl border border-[#64748B] bg-[#101827] text-slate-100 shadow-xl"
-    >
-        <div class="flex h-[38px] items-center justify-between bg-[#223146] px-4 text-xs">
+    class="pointer-events-none relative z-[15] mx-4 mb-4 h-auto w-auto overflow-hidden rounded-xl border border-[#64748B] bg-[#101827] text-slate-100 shadow-xl lg:fixed lg:left-[190px] lg:right-auto lg:top-14 lg:z-[5] lg:m-0 lg:h-[280px] lg:w-[458px]"
+>
+        <div class="flex min-h-[38px] items-center justify-between gap-2 bg-[#223146] px-3 py-1 text-xs lg:h-[38px] lg:gap-0 lg:px-4 lg:py-0">
             <span>◈ Welcome — Software Engineering Portfolio</span>
 
-            <div class="flex items-center gap-4 text-xl leading-none text-[#CBD5E1]">
+            <div class="flex shrink-0 items-center gap-2 text-xl leading-none text-[#CBD5E1] lg:gap-4">
                 <span>−</span>
                 <span>□</span>
                 <span>×</span>
             </div>
         </div>
 
-        <div class="px-6 py-5">
+        <div class="px-4 py-4 lg:px-6 lg:py-5">
             <p class="text-[10px] tracking-[0.2em] text-[#93C5FD]">
                 SOFTWARE DELIVERY FACTORY
             </p>
@@ -607,10 +821,10 @@ transform="translate(32 42)"
     </section>
 
 <section
-    class:invisible={bootStage < 17}
+    class:invisible={bootStage < 19}
     aria-label="Terminal window"
-        class="fixed right-8 bottom-20 z-10 w-[410px] overflow-hidden rounded-xl border border-[#64748B] bg-[#020617] text-white shadow-lg"
-    >
+    class="relative z-10 mx-4 mb-4 w-auto overflow-hidden rounded-xl border border-[#64748B] bg-[#020617] text-white shadow-lg lg:fixed lg:bottom-20 lg:left-auto lg:right-8 lg:m-0 lg:w-[410px]"
+>
         <div class="flex h-8 items-center justify-between border-b border-[#1E293B] bg-[#1E2E44] px-4 text-sm text-[#E2E8F0]">
             <span>&gt;_ Terminal</span>
 
@@ -621,7 +835,7 @@ transform="translate(32 42)"
             </div>
         </div>
 
-        <div class="max-h-[60vh] overflow-y-auto">
+<div class="h-[calc(10*1.625em+2rem)] overflow-y-auto text-[14px]">
             {#if selectedProject}
                 {@render consoleContent()}
             {:else}
@@ -638,21 +852,48 @@ transform="translate(32 42)"
         </div>
     </section>
 
-    {#if activeApplication === 'Calculator'}
-        <ApplicationWindow
-            title="Calculator"
-            onclose={() => activeApplication = null}
-        >
-            <Calculator />
-        </ApplicationWindow>
-    {/if}
+{#if activeFolder}
+    {#key activeFolder}
+        <ExplorerWindow
+            title={activeFolder}
+            items={activeFolder === 'Local Apps'
+                ? localApps
+                : demos}
+            onactivate={activateExplorerShortcut}
+            onclose={() => activeFolder = null}
+        />
+    {/key}
+{/if}
+
+{#if activeApplication === 'Calculator'}
+    <ApplicationWindow
+        title="Calculator"
+        onclose={() => activeApplication = null}
+    >
+        <Calculator />
+    </ApplicationWindow>
+{:else if activeApplication === 'Clock'}
+    <ApplicationWindow
+        title="Clock"
+        onclose={() => activeApplication = null}
+    >
+        <Clock />
+    </ApplicationWindow>
+{:else if activeApplication === 'Calendar'}
+    <ApplicationWindow
+        title="Calendar"
+        onclose={() => activeApplication = null}
+    >
+        <Calendar />
+    </ApplicationWindow>
+{/if}
 
 <footer
-    class="relative z-20 mx-3 mb-3 flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-4 text-white shadow-lg backdrop-blur-md"
+    class="relative z-20 mx-3 mb-3 mt-auto flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-2 text-white shadow-lg backdrop-blur-md lg:px-4"
     class:invisible={bootStage < 2}
 >
 
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 lg:gap-4">
 <div
     class="relative"
     class:invisible={bootStage < 3}
@@ -950,7 +1191,7 @@ transform="translate(32 42)"
             DEVELOPER DESKTOP
         </span>
 
-        <div class="flex items-center gap-5">
+        <div class="flex items-center gap-2 lg:gap-5">
 <Sun
     size={24}
     class={`text-yellow-400 ${bootStage < 9 ? 'invisible' : ''}`}
@@ -960,12 +1201,12 @@ transform="translate(32 42)"
     class="text-center text-[10px] leading-tight"
     class:invisible={bootStage < 10}
 >
-                <div>{new Date().toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                })}</div>
+<div>{toolbarDateTime.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+})}</div>
 
-                <div>{new Date().toLocaleDateString()}</div>
+<div>{toolbarDateTime.toLocaleDateString()}</div>
             </div>
         </div>
 

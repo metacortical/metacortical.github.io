@@ -12,8 +12,80 @@
         "definition": "A condition the solution must satisfy."
     },
     {
+        "term": "System Requirement (SR)",
+        "definition": "A condition governing the overall system, its capabilities, architecture or operating environment."
+    },
+    {
+        "term": "Functional Requirement (FR)",
+        "definition": "A condition specifying what the system must do."
+    },
+    {
+        "term": "Non-Functional Requirement (NFR)",
+        "definition": "A condition specifying a system quality, constraint or operational characteristic."
+    },
+    {
         "term": "Requirements Register",
         "definition": "Inventory of requirements and their statuses."
+    },
+    {
+        "term": "Requirements Baseline",
+        "definition": "An established set of requirements used as a reference for subsequent development and changes."
+    },
+    {
+        "term": "Requirements Traceability",
+        "definition": "The ability to establish relationships between requirements, decisions, implementation and verification."
+    },
+    {
+        "term": "Deferred Requirement",
+        "definition": "A requirement whose implementation or verification has been postponed."
+    },
+    {
+        "term": "Backlog",
+        "definition": "Collection of work items awaiting future consideration or implementation."
+    },
+    {
+        "term": "Minimum Viable Product (MVP)",
+        "definition": "The smallest product satisfying the essential requirements necessary for its intended initial use or release."
+    },
+    {
+        "term": "Engineering Doctrine",
+        "definition": "A set of governing principles directing engineering practices and decisions."
+    },
+    {
+        "term": "Rapid Application Development (RAD)",
+        "definition": "A development approach emphasizing rapid implementation, iterative development and timely delivery."
+    },
+    {
+        "term": "Cross-Examination",
+        "definition": "Structured examination of requirements, alternatives, constraints and technical decisions before approval."
+    },
+    {
+        "term": "Decision Register",
+        "definition": "Inventory of engineering decisions and their statuses."
+    },
+    {
+        "term": "Explicit Approval",
+        "definition": "Directly communicated authorization."
+    },
+    {
+        "term": "Reconciliation",
+        "definition": "Resolution of conflicts between requirements, decisions, policies or implementation plans."
+    },
+    {
+        "term": "Realignment",
+        "definition": "Adjustment of an existing plan to conform to revised requirements, decisions or constraints."
+    },
+    {
+        "term": "Mandatory Coding Policy",
+        "definition": "A rule that must be followed during implementation."
+    },
+    {
+        "term": "Implementation Constraint",
+        "definition": "A restriction governing how implementation may be performed."
+    },
+    {
+        "term": "Technical Necessity",
+        "definition": "A concrete justification for a technical decision or change."
     },
     {
         "term": "Implementation Plan",
@@ -34,14 +106,6 @@
     {
         "term": "Minimal Architecture",
         "definition": "The simplest architecture satisfying approved requirements."
-    },
-    {
-        "term": "Mandatory Coding Policy",
-        "definition": "A rule that must be followed during implementation."
-    },
-    {
-        "term": "Technical Necessity",
-        "definition": "A concrete justification for a technical decision or change."
     },
     {
         "term": "Smallest Viable Step",
@@ -68,16 +132,36 @@
         "definition": "Maintaining existing verified behavior."
     },
     {
-        "term": "Explicit Approval",
-        "definition": "Directly communicated authorization."
+        "term": "Operational Prerequisite",
+        "definition": "A condition or resource necessary to perform an implementation activity."
+    },
+    {
+        "term": "Implementation Blocker",
+        "definition": "A condition preventing further implementation."
+    },
+    {
+        "term": "Implementation Status",
+        "definition": "Current state of implementation."
+    },
+    {
+        "term": "Completion Condition",
+        "definition": "A condition that must be satisfied to conclude a defined activity or phase."
+    },
+    {
+        "term": "Root Cause",
+        "definition": "The underlying cause of an identified failure or problem."
     },
     {
         "term": "Verification",
         "definition": "Establishing compliance with specified requirements."
     },
     {
+        "term": "Validation",
+        "definition": "Establishing that a solution satisfies its intended use."
+    },
+    {
         "term": "Verification Gate",
-        "definition": "Mandatory checkpoint before progression."
+        "definition": "Mandatory verification checkpoint before progression, when applicable under the approved implementation methodology."
     },
     {
         "term": "HALT Condition",
@@ -88,16 +172,32 @@
         "definition": "Conditions required for acceptance."
     },
     {
-        "term": "Implementation Status",
-        "definition": "Current state of implementation."
-    },
-    {
         "term": "Verification Result",
         "definition": "Recorded outcome of verification."
     },
     {
+        "term": "Formal Acceptance",
+        "definition": "Explicit acceptance based on established acceptance criteria."
+    },
+    {
         "term": "Definition of Done (DoD)",
         "definition": "All conditions required to declare an effort complete."
+    },
+    {
+        "term": "Deliverable",
+        "definition": "An identifiable output produced by an implementation activity."
+    },
+    {
+        "term": "Software Delivery",
+        "definition": "The process of making implemented software available for its intended use."
+    },
+    {
+        "term": "Incremental Delivery",
+        "definition": "Delivery of software through successive, bounded increments."
+    },
+    {
+        "term": "Rollback",
+        "definition": "Restoration of a previous software state following an undesirable change."
     },
     {
         "term": "Architecture",

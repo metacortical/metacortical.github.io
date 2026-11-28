@@ -120,8 +120,8 @@
         {#each buttons as button}
             <button
                 type="button"
-                onclick={() => handleButton(button)}
-                class="h-11 cursor-pointer rounded-md font-medium text-white hover:brightness-125 active:brightness-90"
+                onclick={() => handleButton(button)}                
+				class="h-11 touch-manipulation cursor-pointer rounded-md font-medium text-white hover:brightness-125 active:brightness-90"
                 class:col-span-3={button === '0'}
                 class:bg-blue-600={button === '='}
                 class:bg-slate-600={'C⌫÷×−+'.includes(button)}

@@ -1,4 +1,8 @@
-import { Coins, ChartNoAxesCombined } from 'lucide-svelte';
+import {
+    Coins,
+    ChartNoAxesCombined,
+    Trees
+} from 'lucide-svelte';
 
 export const projects = [
     {
@@ -31,5 +35,14 @@ export const projects = [
         demoUrl: null,
         sourceUrl: null,
         icon: ChartNoAxesCombined
+    },
+    {
+        name: 'Zoo Website',
+        description: 'Zoo website demonstration.',
+        screenshot: null,
+        technologies: [],
+        demoUrl: null,
+        sourceUrl: null,
+        icon: Trees
     }
 ];

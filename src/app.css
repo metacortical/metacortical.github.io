@@ -69,3 +69,18 @@ body {
 .boot-loading-panel.fade-out {
     opacity: 0;
 }
+
+.explorer-shortcut {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.explorer-shortcut.selected {
+    background-color: color-mix(
+        in srgb,
+        var(--desktop-accent) 18%,
+        transparent
+    );
+
+    border-color: var(--desktop-accent);
+}
