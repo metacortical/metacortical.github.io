@@ -9,7 +9,8 @@
         Monitor,
         Calculator as CalculatorIcon,
         Clock as ClockIcon,
-        CalendarDays as CalendarIcon
+CalendarDays as CalendarIcon,
+Donut as DonutIcon
     } from 'lucide-svelte';
     import { projects } from './data/projects.js';
     import cseDictionary from './data/cseDictionary.json';
@@ -20,6 +21,7 @@ import ExplorerWindow from './components/ExplorerWindow.svelte';
 import Calculator from './applications/Calculator.svelte';
 import Clock from './applications/Clock.svelte';
 import Calendar from './applications/Calendar.svelte';
+import AsciiDonut from './applications/AsciiDonut.svelte';
 import BootScreen from './components/BootScreen.svelte';
 import { onMount } from 'svelte';
 
@@ -321,6 +323,11 @@ const localApps = [
         name: 'Calendar',
         icon: CalendarIcon,
         color: '#DC2626'
+    },
+    {
+        name: 'ASCII Donut',
+        icon: DonutIcon,
+        color: '#16A34A'
     }
 ];
 
@@ -400,7 +407,8 @@ function launchApplication(application) {
 if (
     application === 'Calculator' ||
     application === 'Clock' ||
-    application === 'Calendar'
+    application === 'Calendar' ||
+    application === 'ASCII Donut'
 ) {
     activeApplication = application;
 } else if (application === 'Reboot...') {
@@ -886,10 +894,18 @@ transform="translate(32 42)"
     >
         <Calendar />
     </ApplicationWindow>
+{:else if activeApplication === 'ASCII Donut'}
+    <ApplicationWindow
+        title="ASCII Donut"
+        width={640}
+        onclose={() => activeApplication = null}
+    >
+        <AsciiDonut />
+    </ApplicationWindow>
 {/if}
 
 <footer
-    class="relative z-20 mx-3 mb-3 mt-auto flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-2 text-white shadow-lg backdrop-blur-md lg:px-4"
+    class="relative z-[35] mx-3 mb-3 mt-auto flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-2 text-white shadow-lg backdrop-blur-md lg:px-4"
     class:invisible={bootStage < 2}
 >
 
