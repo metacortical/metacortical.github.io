@@ -10,7 +10,8 @@
         Calculator as CalculatorIcon,
         Clock as ClockIcon,
 CalendarDays as CalendarIcon,
-Donut as DonutIcon
+Donut as DonutIcon,
+Bomb as MinesIcon
     } from 'lucide-svelte';
     import { projects } from './data/projects.js';
     import cseDictionary from './data/cseDictionary.json';
@@ -22,6 +23,13 @@ import Calculator from './applications/Calculator.svelte';
 import Clock from './applications/Clock.svelte';
 import Calendar from './applications/Calendar.svelte';
 import AsciiDonut from './applications/AsciiDonut.svelte';
+import Mines from './applications/Mines.svelte';
+import FallingBlocks from './applications/FallingBlocks.svelte';
+import { Blocks as FallingBlocksIcon } from 'lucide-svelte';
+import Breakout from './applications/Breakout.svelte';
+import { Gamepad2 as BreakoutIcon } from 'lucide-svelte';
+import RadWithAi from './applications/RadWithAi.svelte';
+import { Presentation as PresentationIcon } from 'lucide-svelte';
 import BootScreen from './components/BootScreen.svelte';
 import { onMount } from 'svelte';
 
@@ -296,7 +304,8 @@ let folderPointerType = 'mouse';
 
 const desktopFolders = [
     'Local Apps',
-    'Demos'
+    'Demos',
+    'Documents'
 ];
 
 const desktopProjects = [
@@ -328,6 +337,21 @@ const localApps = [
         name: 'ASCII Donut',
         icon: DonutIcon,
         color: '#16A34A'
+    },
+    {
+        name: 'Mines',
+        icon: MinesIcon,
+        color: '#64748B'
+    },
+    {
+        name: 'Falling Blocks',
+        icon: FallingBlocksIcon,
+        color: '#7C3AED'
+    },
+    {
+        name: 'Breakout',
+        icon: BreakoutIcon,
+        color: '#EA580C'
     }
 ];
 
@@ -351,6 +375,20 @@ const demos = projects.map(project => ({
     external: true,
     disabled: !isValidDemoUrl(project.demoUrl)
 }));
+
+const documents = [
+    {
+        name: 'RAD with AI',
+        icon: PresentationIcon,
+        color: '#2563EB'
+    }
+];
+
+const folderContents = {
+    'Local Apps': localApps,
+    'Demos': demos,
+    'Documents': documents
+};
 
 function handleFolderClick(event, folder) {
     selectedFolder = folder;
@@ -408,7 +446,11 @@ if (
     application === 'Calculator' ||
     application === 'Clock' ||
     application === 'Calendar' ||
-    application === 'ASCII Donut'
+    application === 'ASCII Donut' ||
+    application === 'Mines' ||
+    application === 'Falling Blocks' ||
+    application === 'Breakout' ||
+    application === 'RAD with AI'
 ) {
     activeApplication = application;
 } else if (application === 'Reboot...') {
@@ -862,14 +904,12 @@ transform="translate(32 42)"
 
 {#if activeFolder}
     {#key activeFolder}
-        <ExplorerWindow
-            title={activeFolder}
-            items={activeFolder === 'Local Apps'
-                ? localApps
-                : demos}
-            onactivate={activateExplorerShortcut}
-            onclose={() => activeFolder = null}
-        />
+<ExplorerWindow
+    title={activeFolder}
+    items={folderContents[activeFolder] ?? []}
+    onactivate={activateExplorerShortcut}
+    onclose={() => activeFolder = null}
+/>
     {/key}
 {/if}
 
@@ -901,6 +941,44 @@ transform="translate(32 42)"
         onclose={() => activeApplication = null}
     >
         <AsciiDonut />
+    </ApplicationWindow>
+{:else if activeApplication === 'Mines'}
+    <ApplicationWindow
+        title="Mines"
+        width={360}
+        onclose={() => activeApplication = null}
+    >
+        <Mines />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'Falling Blocks'}
+    <ApplicationWindow
+        title="Falling Blocks"
+        width={440}
+        explorer={true}
+        onclose={() => activeApplication = null}
+    >
+        <FallingBlocks />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'Breakout'}
+    <ApplicationWindow
+        title="Breakout"
+        width={460}
+        explorer={true}
+        onclose={() => activeApplication = null}
+    >
+        <Breakout />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'RAD with AI'}
+    <ApplicationWindow
+        title="RAD with AI — From Idea to Software Delivery"
+        width={900}
+        explorer={true}
+        onclose={() => activeApplication = null}
+    >
+        <RadWithAi />
     </ApplicationWindow>
 {/if}
 
