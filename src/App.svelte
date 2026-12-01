@@ -30,6 +30,9 @@ import Breakout from './applications/Breakout.svelte';
 import { Gamepad2 as BreakoutIcon } from 'lucide-svelte';
 import RadWithAi from './applications/RadWithAi.svelte';
 import { Presentation as PresentationIcon } from 'lucide-svelte';
+
+import ProjectManager from './applications/ProjectManager.svelte';
+import { GanttChart as ProjectManagerIcon } from 'lucide-svelte';
 import BootScreen from './components/BootScreen.svelte';
 import { onMount } from 'svelte';
 
@@ -156,7 +159,24 @@ onMount(() => {
 
     let animationTimer;
 
-    let terminalVisible = $derived(bootStage >= 19);
+    let terminalVisible = $state(false);
+    let terminalPointerType = 'mouse';
+
+    function openTerminal() {
+        if (!bootCompleted || terminalVisible) return;
+
+        dictionaryEntry = selectRandomDictionaryEntry();
+        terminalCommand = '';
+        terminalTokens = [];
+        visibleCharacters = 0;
+        outputCompleted = false;
+        cursorVisible = true;
+        terminalVisible = true;
+    }
+
+    function closeTerminal() {
+        terminalVisible = false;
+    }
 
     function stopTerminalAnimation() {
         clearTimeout(animationTimer);
@@ -298,13 +318,12 @@ let launcherOpen = $state(false);
 let activeApplication = $state(null);
 
 let activeFolder = $state(null);
-let selectedFolder = $state(null);
+let selectedDesktopIcon = $state(null);
 
 let folderPointerType = 'mouse';
 
 const desktopFolders = [
-    'Local Apps',
-    'Demos',
+    'Apps',
     'Documents'
 ];
 
@@ -352,6 +371,11 @@ const localApps = [
         name: 'Breakout',
         icon: BreakoutIcon,
         color: '#EA580C'
+    },
+    {
+        name: 'Project Manager',
+        icon: ProjectManagerIcon,
+        color: '#2563EB'
     }
 ];
 
@@ -385,13 +409,12 @@ const documents = [
 ];
 
 const folderContents = {
-    'Local Apps': localApps,
-    'Demos': demos,
+    'Apps': [...localApps, ...demos],
     'Documents': documents
 };
 
 function handleFolderClick(event, folder) {
-    selectedFolder = folder;
+    selectedDesktopIcon = folder;
 
     if (
         event.detail === 0 ||
@@ -450,7 +473,8 @@ if (
     application === 'Mines' ||
     application === 'Falling Blocks' ||
     application === 'Breakout' ||
-    application === 'RAD with AI'
+    application === 'RAD with AI' ||
+    application === 'Project Manager'
 ) {
     activeApplication = application;
 } else if (application === 'Reboot...') {
@@ -529,8 +553,23 @@ class:invisible={bootStage < 17}
     </div>
 {/each}
 
-<div
-    class="flex flex-col items-center gap-2 p-3 text-center"
+<button
+    type="button"
+    aria-label="Open Terminal"
+    onpointerdown={(event) => {
+        terminalPointerType = event.pointerType;
+    }}
+    onclick={(event) => {
+        selectedDesktopIcon = 'Terminal';
+        if (event.detail === 0 || terminalPointerType === 'touch' || terminalPointerType === 'pen') {
+            openTerminal();
+        }
+    }}
+    ondblclick={() => {
+        if (terminalPointerType === 'mouse') openTerminal();
+    }}
+    class="explorer-shortcut flex cursor-pointer select-none flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center focus-visible:outline-2 focus-visible:outline-[var(--desktop-accent)]"
+    class:selected={selectedDesktopIcon === 'Terminal'}
     class:invisible={bootStage < 13}
 >
     <svg
@@ -555,7 +594,7 @@ class:invisible={bootStage < 17}
                 </svg>
 
                 <span class="text-sm">Terminal</span>
-            </div>
+            </button>
 
 {#each desktopFolders as folder, i}
     <button
@@ -569,7 +608,7 @@ class:invisible={bootStage < 17}
         ondblclick={() =>
             handleFolderDoubleClick(folder)}
         class="explorer-shortcut flex cursor-pointer select-none flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center focus-visible:outline-2 focus-visible:outline-[var(--desktop-accent)]"
-        class:selected={selectedFolder === folder}
+        class:selected={selectedDesktopIcon === folder}
         class:invisible={bootStage < 14 + i}
     >
         <svg
@@ -870,8 +909,8 @@ transform="translate(32 42)"
         </div>
     </section>
 
+{#if terminalVisible}
 <section
-    class:invisible={bootStage < 19}
     aria-label="Terminal window"
     class="relative z-10 mx-4 mb-4 w-auto overflow-hidden rounded-xl border border-[#64748B] bg-[#020617] text-white shadow-lg lg:fixed lg:bottom-20 lg:left-auto lg:right-8 lg:m-0 lg:w-[410px]"
 >
@@ -881,7 +920,12 @@ transform="translate(32 42)"
             <div class="flex items-center gap-4 text-xl leading-none text-[#E2E8F0]">
                 <span>−</span>
                 <span>□</span>
-                <span>×</span>
+                <button
+                    type="button"
+                    aria-label="Close Terminal"
+                    onclick={closeTerminal}
+                    class="cursor-pointer rounded px-1 hover:bg-slate-600 focus-visible:outline-2 focus-visible:outline-blue-400"
+                >×</button>
             </div>
         </div>
 
@@ -901,6 +945,7 @@ transform="translate(32 42)"
             {/if}
         </div>
     </section>
+{/if}
 
 {#if activeFolder}
     {#key activeFolder}
@@ -969,6 +1014,16 @@ transform="translate(32 42)"
         onclose={() => activeApplication = null}
     >
         <Breakout />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'Project Manager'}
+    <ApplicationWindow
+        title="Project Manager"
+        width={1200}
+        explorer={true}
+        onclose={() => activeApplication = null}
+    >
+        <ProjectManager />
     </ApplicationWindow>
 
 {:else if activeApplication === 'RAD with AI'}

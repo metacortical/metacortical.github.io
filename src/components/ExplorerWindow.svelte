@@ -133,8 +133,8 @@
             {items.length === 1 ? 'item' : 'items'}
         </span>
 
-        {#if title === 'Demos'}
-            <span>Opens in browser</span>
-        {/if}
+{#if items.some(item => item.external)}
+    <span>External links open in browser</span>
+{/if}
     </div>
 </ApplicationWindow>
