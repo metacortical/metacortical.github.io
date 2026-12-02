@@ -1,9 +1,40 @@
 <script>
     import { AppWindow } from 'lucide-svelte';
 
-    let { project, onselect } = $props();
+    let {
+        project,
+        onselect,
+        onactivate,
+        selected = false
+    } = $props();
 
     let Icon = $derived(project.icon ?? AppWindow);
+
+    let isNetwork = $derived(
+        project.name === 'Stock Ticker Monitor'
+    );
+
+    let pointerType = 'mouse';
+
+    function handleClick(event) {
+        onselect?.(project);
+
+        if (!isNetwork) return;
+
+        if (
+            event.detail === 0 ||
+            pointerType === 'touch' ||
+            pointerType === 'pen'
+        ) {
+            onactivate?.(project);
+        }
+    }
+
+    function handleDoubleClick() {
+        if (isNetwork && pointerType === 'mouse') {
+            onactivate?.(project);
+        }
+    }
 </script>
 
 {#snippet shortcut()}
@@ -216,15 +247,26 @@
         {project.name === 'Coin Pusher Simulator'
             ? 'My Computer'
             : project.name === 'Stock Ticker Monitor'
-                ? 'My Network'
+                ? 'Contact Us'
                 : project.name}
     </span>
 {/snippet}
 
 <button
     type="button"
-    onclick={() => onselect?.(project)}
-    class="flex cursor-pointer flex-col items-center gap-2 rounded-lg p-3 text-center focus-visible:outline-2 focus-visible:outline-[var(--desktop-accent)]"
+    aria-label={isNetwork
+        ? 'Contact Us — Open Message Center'
+        : project.name === 'Coin Pusher Simulator'
+            ? 'My Computer'
+            : project.name}
+    title={isNetwork ? 'Open Message Center' : undefined}
+    onpointerdown={(event) => {
+        pointerType = event.pointerType;
+    }}
+    onclick={handleClick}
+    ondblclick={handleDoubleClick}
+    class="explorer-shortcut flex cursor-pointer select-none flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center focus-visible:outline-2 focus-visible:outline-[var(--desktop-accent)]"
+    class:selected={isNetwork && selected}
 >
     {@render shortcut()}
 </button>

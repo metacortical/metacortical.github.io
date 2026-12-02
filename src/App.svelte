@@ -13,13 +13,24 @@ CalendarDays as CalendarIcon,
 Donut as DonutIcon,
 Bomb as MinesIcon
     } from 'lucide-svelte';
-    import { projects } from './data/projects.js';
+import {
+    BriefcaseBusiness,
+    ChevronRight,
+    FileText,
+    Sheet
+} from 'lucide-svelte';
+
+import { projects } from './data/projects.js';
     import cseDictionary from './data/cseDictionary.json';
     import ApplicationShortcut from './components/ApplicationShortcut.svelte';
 import AnimatedThemeToggler from './components/AnimatedThemeToggler.svelte';
 import ApplicationWindow from './components/ApplicationWindow.svelte';
 import ExplorerWindow from './components/ExplorerWindow.svelte';
 import Calculator from './applications/Calculator.svelte';
+import Textpad from './applications/Textpad.svelte';
+import DocEditor from './applications/DocEditor.svelte';
+import Spreadsheet from './applications/Spreadsheet.svelte';
+import { FileText as TextpadIcon } from 'lucide-svelte';
 import Clock from './applications/Clock.svelte';
 import Calendar from './applications/Calendar.svelte';
 import AsciiDonut from './applications/AsciiDonut.svelte';
@@ -28,7 +39,9 @@ import FallingBlocks from './applications/FallingBlocks.svelte';
 import { Blocks as FallingBlocksIcon } from 'lucide-svelte';
 import Breakout from './applications/Breakout.svelte';
 import { Gamepad2 as BreakoutIcon } from 'lucide-svelte';
+import MessageCenter from './applications/MessageCenter.svelte';
 import RadWithAi from './applications/RadWithAi.svelte';
+import Mmcs from './applications/Mmcs.svelte';
 import { Presentation as PresentationIcon } from 'lucide-svelte';
 
 import ProjectManager from './applications/ProjectManager.svelte';
@@ -290,9 +303,22 @@ onMount(() => {
         );
     }
 
-    function selectProject(project) {
-    // Interaction intentionally deferred.
-	}
+function selectProject(project) {
+    if (!bootCompleted) return;
+
+    if (project.name === 'Stock Ticker Monitor') {
+        selectedDesktopIcon = 'My Network';
+    }
+}
+
+function activateDesktopProject(project) {
+    if (!bootCompleted) return;
+
+    if (project.name === 'Stock Ticker Monitor') {
+        selectedDesktopIcon = 'My Network';
+        launchApplication('Message Center');
+    }
+}
 
     $effect(() => {
         if (!terminalVisible) return;
@@ -315,7 +341,15 @@ onMount(() => {
     });
 
 let launcherOpen = $state(false);
+let productivityOpen = $state(false);
 let activeApplication = $state(null);
+
+let maximizedPresentation = $derived(
+    activeApplication === 'RAD with AI' ||
+    activeApplication === 'Man–Machine Coordination' ||
+    activeApplication === 'Doc Editor' ||
+    activeApplication === 'Spreadsheet'
+);
 
 let activeFolder = $state(null);
 let selectedDesktopIcon = $state(null);
@@ -352,6 +386,21 @@ const localApps = [
         icon: CalendarIcon,
         color: '#DC2626'
     },
+{
+    name: 'Textpad',
+    icon: TextpadIcon,
+    color: '#0284C7'
+},
+{
+    name: 'Doc Editor',
+    icon: FileText,
+    color: '#2563EB'
+},
+{
+    name: 'Spreadsheet',
+    icon: Sheet,
+    color: '#16A34A'
+},
     {
         name: 'ASCII Donut',
         icon: DonutIcon,
@@ -405,6 +454,11 @@ const documents = [
         name: 'RAD with AI',
         icon: PresentationIcon,
         color: '#2563EB'
+    },
+    {
+        name: 'Man–Machine Coordination',
+        icon: PresentationIcon,
+        color: '#0D9488'
     }
 ];
 
@@ -453,31 +507,58 @@ const applications = [
     'Calculator',
     'Clock',
     'Calendar',
-    'Notebook',
+    'Textpad',
     'Mines',
     'Reboot...'
 ];
 
-    function toggleLauncher() {
-        launcherOpen = !launcherOpen;
+const productivityApplications = [
+    {
+        name: 'Doc Editor',
+        icon: FileText
+    },
+    {
+        name: 'Spreadsheet',
+        icon: Sheet
+    },
+    {
+        name: 'Project Manager',
+        icon: ProjectManagerIcon
     }
+];
+
+function toggleLauncher() {
+    launcherOpen = !launcherOpen;
+    productivityOpen = false;
+}
+
+function closeLauncher() {
+    launcherOpen = false;
+    productivityOpen = false;
+}
 
 function launchApplication(application) {
-    launcherOpen = false;
+    closeLauncher();
 
-if (
-    application === 'Calculator' ||
-    application === 'Clock' ||
-    application === 'Calendar' ||
-    application === 'ASCII Donut' ||
-    application === 'Mines' ||
-    application === 'Falling Blocks' ||
-    application === 'Breakout' ||
-    application === 'RAD with AI' ||
-    application === 'Project Manager'
-) {
-    activeApplication = application;
-} else if (application === 'Reboot...') {
+    if (
+application === 'Calculator' ||
+application === 'Textpad' ||
+application === 'Doc Editor' ||
+application === 'Spreadsheet' ||
+        application === 'Clock' ||
+        application === 'Calendar' ||
+        application === 'ASCII Donut' ||
+        application === 'Mines' ||
+        application === 'Falling Blocks' ||
+        application === 'Breakout' ||
+        application === 'RAD with AI' ||
+application === 'Man–Machine Coordination' ||
+        application === 'Project Manager' ||
+        application === 'Message Center'
+    ) {
+        activeApplication = application;
+
+    } else if (application === 'Reboot...') {
         try {
             localStorage.removeItem(BOOT_STORAGE_KEY);
         } catch {
@@ -490,17 +571,19 @@ if (
 
 function handleOutsideClick(event) {
     if (!bootCompleted) return;
-        if (!event.target.closest('[data-launcher]')) {
-            launcherOpen = false;
-        }
+
+    if (!event.target.closest('[data-launcher]')) {
+        closeLauncher();
     }
+}
 
 function handleKeyDown(event) {
     if (!bootCompleted) return;
-        if (event.key === 'Escape') {
-            launcherOpen = false;
-        }
+
+    if (event.key === 'Escape') {
+        closeLauncher();
     }
+}
 </script>
 
 <svelte:window
@@ -549,6 +632,11 @@ class:invisible={bootStage < 17}
         <ApplicationShortcut
             {project}
             onselect={selectProject}
+            onactivate={activateDesktopProject}
+            selected={
+                project.name === 'Stock Ticker Monitor' &&
+                selectedDesktopIcon === 'My Network'
+            }
         />
     </div>
 {/each}
@@ -965,6 +1053,38 @@ transform="translate(32 42)"
     >
         <Calculator />
     </ApplicationWindow>
+
+{:else if activeApplication === 'Textpad'}
+    <ApplicationWindow
+        title="Textpad — Plain Text Editor"
+        width={760}
+        zIndex={34}
+        explorer={true}
+        onclose={() => activeApplication = null}
+    >
+        <Textpad />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'Doc Editor'}
+    <ApplicationWindow
+        title="Doc Editor — Rich Text Editor"
+        maximized={true}
+        zIndex={34}
+        onclose={() => activeApplication = null}
+    >
+        <DocEditor />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'Spreadsheet'}
+    <ApplicationWindow
+        title="Spreadsheet — Worksheet"
+        maximized={true}
+        zIndex={34}
+        onclose={() => activeApplication = null}
+    >
+        <Spreadsheet />
+    </ApplicationWindow>
+
 {:else if activeApplication === 'Clock'}
     <ApplicationWindow
         title="Clock"
@@ -1025,20 +1145,43 @@ transform="translate(32 42)"
     >
         <ProjectManager />
     </ApplicationWindow>
-
+{:else if activeApplication === 'Message Center'}
+    <ApplicationWindow
+        title="Message Center"
+        width={480}
+        zIndex={34}
+        explorer={true}
+        onclose={() => activeApplication = null}
+    >
+        <MessageCenter />
+    </ApplicationWindow>
 {:else if activeApplication === 'RAD with AI'}
     <ApplicationWindow
         title="RAD with AI — From Idea to Software Delivery"
-        width={900}
-        explorer={true}
+        maximized={true}
+        zIndex={34}
         onclose={() => activeApplication = null}
     >
         <RadWithAi />
     </ApplicationWindow>
+
+{:else if activeApplication === 'Man–Machine Coordination'}
+    <ApplicationWindow
+        title="MMCS — Coordinated Intelligence"
+        maximized={true}
+        zIndex={34}
+        onclose={() => activeApplication = null}
+    >
+        <Mmcs />
+    </ApplicationWindow>
 {/if}
 
 <footer
-    class="relative z-[35] mx-3 mb-3 mt-auto flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-2 text-white shadow-lg backdrop-blur-md lg:px-4"
+    class="z-[35] mx-3 mb-3 mt-auto flex h-12 shrink-0 items-center justify-between rounded-xl border border-slate-500/60 bg-[#111827]/90 px-2 text-white shadow-lg backdrop-blur-md lg:px-4"
+    class:relative={!maximizedPresentation}
+    class:fixed={maximizedPresentation}
+    class:inset-x-0={maximizedPresentation}
+    class:bottom-0={maximizedPresentation}
     class:invisible={bootStage < 2}
 >
 
@@ -1064,10 +1207,10 @@ transform="translate(32 42)"
                     <section
                         id="application-launcher"
                         aria-label="Applications"
-                        class="absolute bottom-full left-0 mb-3 w-[280px] overflow-hidden rounded-xl border border-[#93A9C4] bg-[#F1F5F9] shadow-2xl"
+class="absolute bottom-full left-0 mb-3 w-[280px] max-w-[calc(100vw-2rem)] rounded-xl border border-[#93A9C4] bg-[#F1F5F9] shadow-2xl"
                     >
                         <!-- Menu header -->
-                        <div class="flex items-center gap-3 bg-[#234F91] p-4">
+<div class="flex items-center gap-3 rounded-t-[11px] bg-[#234F91] p-4">
                             <Monitor
                                 size={24}
                                 class="text-[#BFDBFE]"
@@ -1084,12 +1227,78 @@ transform="translate(32 42)"
                             </div>
                         </div>
 
-                        <!-- Application shortcuts -->
-                        <div class="space-y-1 p-2">
-                            {#each applications as application}
+<!-- Application shortcuts -->
+<div class="space-y-1 p-2">
+
+    <!-- Productivity submenu -->
+    <div class="relative">
+
+        <button
+            type="button"
+            aria-expanded={productivityOpen}
+            aria-controls="productivity-submenu"
+            onpointerenter={(event) => {
+                if (event.pointerType === 'mouse') {
+                    productivityOpen = true;
+                }
+            }}
+            onclick={() => productivityOpen = true}
+            class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] focus-visible:outline-2 focus-visible:outline-blue-500"
+            class:bg-blue-100={productivityOpen}
+        >
+            <span class="flex size-9 shrink-0 items-center justify-center">
+                <BriefcaseBusiness
+                    size={30}
+                    class="text-[#475569]"
+                />
+            </span>
+
+            <span class="flex-1">
+                Productivity
+            </span>
+
+            <ChevronRight
+                size={16}
+                class="shrink-0 text-[#475569]"
+            />
+        </button>
+
+        {#if productivityOpen}
+            <div
+                id="productivity-submenu"
+                role="group"
+                aria-label="Productivity applications"
+                class="relative mt-1 space-y-1 rounded-lg border border-[#93A9C4] bg-[#F1F5F9] p-2 shadow-xl sm:absolute sm:left-full sm:top-0 sm:z-10 sm:mt-0 sm:w-[224px]"
+            >
+{#each productivityApplications as item}
+    <button
+        type="button"
+        onclick={() => launchApplication(item.name)}
+        class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] focus-visible:outline-2 focus-visible:outline-blue-500"
+    >
+        <item.icon
+            size={24}
+            class="shrink-0 text-[#64748B]"
+        />
+
+        <span>{item.name}</span>
+    </button>
+{/each}
+            </div>
+        {/if}
+
+    </div>
+
+    {#each applications as application}
                                 <button
                                     type="button"
-                                    onclick={() => launchApplication(application)}
+onpointerenter={(event) => {
+    if (event.pointerType === 'mouse') {
+        productivityOpen = false;
+    }
+}}
+onfocus={() => productivityOpen = false}
+onclick={() => launchApplication(application)}
                                     class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] focus-visible:outline-2 focus-visible:outline-blue-500 active:bg-[#BFDBFE]"
                                 >
                                     <svg
@@ -1196,7 +1405,7 @@ transform="translate(32 42)"
                                                 font-weight="bold"
                                             >26</text>
 
-                                        {:else if application === 'Notebook'}
+{:else if application === 'Textpad'}
                                             <rect x="9" y="3"
                                                 width="32" height="42" rx="3"
                                                 fill="#94A3B8" />
@@ -1297,7 +1506,7 @@ transform="translate(32 42)"
                         </div>
 
                         <!-- Menu footer -->
-                        <div class="bg-[#234F91] px-3 py-2 text-right text-xs text-[#DBEAFE]">
+<div class="rounded-b-[11px] bg-[#234F91] px-3 py-2 text-right text-xs text-[#DBEAFE]">
                             Developer Workspace
                         </div>
                     </section>

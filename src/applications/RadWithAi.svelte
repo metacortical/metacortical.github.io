@@ -33,11 +33,11 @@
         ArrowRight
     } from 'lucide-svelte';
 
-    import {
-        radWithAiSlides
-    } from '../data/radWithAiSlides.js';
+import {
+    radWithAiSlides
+} from '../data/radWithAiSlides.js';
 
-    const slides = radWithAiSlides;
+const slides = radWithAiSlides;
 
     const iconMap = {
         idea: Lightbulb,
@@ -317,9 +317,9 @@ function navigate(index) {
             SOFTWARE DELIVERY FACTORY
         </span>
 
-        <span class="presentation-label">
-            RAD WITH AI
-        </span>
+<span class="presentation-label">
+    RAD WITH AI
+</span>
     </div>
 
     <div class="stage">
@@ -632,21 +632,20 @@ function navigate(index) {
 </div>
 
 <style>
-    .presentation {
-        --presentation-blue: #60a5fa;
-        --presentation-cyan: #22d3ee;
+.presentation {
+    --presentation-blue: #60a5fa;
+    --presentation-cyan: #22d3ee;
 
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        min-width: 0;
-        color: #f8fafc;
-        background: #050b17;
-        border: 1px solid #334155;
-        border-radius: 8px;
-        font-family: inherit;
-        user-select: none;
-    }
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    color: #f8fafc;
+    background: #050b17;
+    font-family: inherit;
+    user-select: none;
+}
 
     .presentation-header {
         display: flex;
@@ -670,14 +669,15 @@ function navigate(index) {
         white-space: nowrap;
     }
 
-    .stage {
-        position: relative;
-        display: grid;
-        aspect-ratio: 16 / 9;
-        overflow: hidden;
-        isolation: isolate;
-        background: #071122;
-    }
+.stage {
+    position: relative;
+    display: grid;
+    flex: 1 0 auto;
+    min-height: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: #071122;
+}
 
     .background-grid {
         position: absolute;
@@ -1097,6 +1097,13 @@ function navigate(index) {
         font-size: 12px;
         line-height: 1.5;
     }
+
+.presentation-header,
+.progress-track,
+.controls,
+.narration {
+    flex-shrink: 0;
+}
 
     @media (max-width: 640px) {
         .presentation-header {

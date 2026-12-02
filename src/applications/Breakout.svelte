@@ -519,7 +519,7 @@
 
 <div
     class="breakout-app"
-    role="region"
+    role="application"
     aria-label="Breakout game"
     tabindex="0"
     bind:this={gameElement}

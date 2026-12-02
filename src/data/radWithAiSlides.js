@@ -7,7 +7,7 @@ export const radWithAiSlides = [
         icons: ['idea'],
         labels: ['Idea'],
         lines: [
-            'Every solution begins with an idea.'
+            'Every working system starts as a concept.'
         ],
         emphasis: 'We turn ideas into software.',
         narration:
