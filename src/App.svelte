@@ -30,6 +30,8 @@ import Calculator from './applications/Calculator.svelte';
 import Textpad from './applications/Textpad.svelte';
 import DocEditor from './applications/DocEditor.svelte';
 import Spreadsheet from './applications/Spreadsheet.svelte';
+import CitySimulator from './applications/CitySimulator.svelte';
+import { Building2 as CitySimulatorIcon } from 'lucide-svelte';
 import { FileText as TextpadIcon } from 'lucide-svelte';
 import Clock from './applications/Clock.svelte';
 import Calendar from './applications/Calendar.svelte';
@@ -47,7 +49,7 @@ import { Presentation as PresentationIcon } from 'lucide-svelte';
 import ProjectManager from './applications/ProjectManager.svelte';
 import { GanttChart as ProjectManagerIcon } from 'lucide-svelte';
 import BootScreen from './components/BootScreen.svelte';
-import { onMount } from 'svelte';
+import { onMount, untrack } from 'svelte';
 
 let toolbarDateTime = $state(new Date());
 
@@ -316,7 +318,10 @@ function activateDesktopProject(project) {
 
     if (project.name === 'Stock Ticker Monitor') {
         selectedDesktopIcon = 'My Network';
-        launchApplication('Message Center');
+
+        navigateToApplication(
+            'Message Center'
+        );
     }
 }
 
@@ -348,7 +353,8 @@ let maximizedPresentation = $derived(
     activeApplication === 'RAD with AI' ||
     activeApplication === 'Man–Machine Coordination' ||
     activeApplication === 'Doc Editor' ||
-    activeApplication === 'Spreadsheet'
+    activeApplication === 'Spreadsheet' ||
+    activeApplication === 'City Simulator'
 );
 
 let activeFolder = $state(null);
@@ -425,6 +431,11 @@ const localApps = [
         name: 'Project Manager',
         icon: ProjectManagerIcon,
         color: '#2563EB'
+    },
+    {
+        name: 'City Simulator',
+        icon: CitySimulatorIcon,
+        color: '#16A34A'
     }
 ];
 
@@ -467,7 +478,492 @@ const folderContents = {
     'Documents': documents
 };
 
+// URL navigation destination registry.
+const navigationRoutes = {
+    'apps': {
+        type: 'folder',
+        folder: 'Apps'
+    },
+
+    'documents': {
+        type: 'folder',
+        folder: 'Documents'
+    },
+
+    'apps/calculator': {
+        type: 'application',
+        application: 'Calculator',
+        folder: 'Apps'
+    },
+
+    'apps/clock': {
+        type: 'application',
+        application: 'Clock',
+        folder: 'Apps'
+    },
+
+    'apps/calendar': {
+        type: 'application',
+        application: 'Calendar',
+        folder: 'Apps'
+    },
+
+    'apps/textpad': {
+        type: 'application',
+        application: 'Textpad',
+        folder: 'Apps'
+    },
+
+    'apps/doc-editor': {
+        type: 'application',
+        application: 'Doc Editor',
+        folder: 'Apps'
+    },
+
+    'apps/spreadsheet': {
+        type: 'application',
+        application: 'Spreadsheet',
+        folder: 'Apps'
+    },
+
+    'apps/ascii-donut': {
+        type: 'application',
+        application: 'ASCII Donut',
+        folder: 'Apps'
+    },
+
+    'apps/mines': {
+        type: 'application',
+        application: 'Mines',
+        folder: 'Apps'
+    },
+
+    'apps/falling-blocks': {
+        type: 'application',
+        application: 'Falling Blocks',
+        folder: 'Apps'
+    },
+
+    'apps/breakout': {
+        type: 'application',
+        application: 'Breakout',
+        folder: 'Apps'
+    },
+
+    'apps/project-manager': {
+        type: 'application',
+        application: 'Project Manager',
+        folder: 'Apps'
+    },
+
+    'apps/city-simulator': {
+        type: 'application',
+        application: 'City Simulator',
+        folder: 'Apps'
+    },
+
+    'documents/rad-with-ai': {
+        type: 'application',
+        application: 'RAD with AI',
+        folder: 'Documents'
+    },
+
+    'documents/mmcs': {
+        type: 'application',
+        application: 'Man–Machine Coordination',
+        folder: 'Documents'
+    },
+
+    'terminal': {
+        type: 'terminal'
+    },
+
+    'message-center': {
+        type: 'application',
+        application: 'Message Center'
+    }
+};
+
+let currentNavigationRoute = null;
+let navigationInitialized = $state(false);
+
+function normalizeNavigationRoute(route) {
+    return String(route ?? '')
+        .trim()
+        .replace(/^#/, '')
+        .toLowerCase()
+        .replace(/^\/+|\/+$/g, '');
+}
+
+function getCurrentRoute() {
+    return normalizeNavigationRoute(
+        window.location.hash
+    );
+}
+
+function resolveNavigationRoute(route) {
+    const normalizedRoute =
+        normalizeNavigationRoute(route);
+
+    if (!normalizedRoute) {
+        return {
+            route: '',
+            destination: {
+                type: 'desktop'
+            }
+        };
+    }
+
+    if (
+        Object.hasOwn(
+            navigationRoutes,
+            normalizedRoute
+        )
+    ) {
+        return {
+            route: normalizedRoute,
+            destination:
+                navigationRoutes[normalizedRoute]
+        };
+    }
+
+    return {
+        route: '',
+        destination: {
+            type: 'desktop'
+        }
+    };
+}
+
+function getRouteForApplication(application) {
+    return Object.keys(navigationRoutes).find(
+        route => {
+            const destination =
+                navigationRoutes[route];
+
+            return (
+                destination.type === 'application' &&
+                destination.application === application
+            );
+        }
+    ) ?? null;
+}
+
+function getRouteForFolder(folder) {
+    return Object.keys(navigationRoutes).find(
+        route => {
+            const destination =
+                navigationRoutes[route];
+
+            return (
+                destination.type === 'folder' &&
+                destination.folder === folder
+            );
+        }
+    ) ?? null;
+}
+
+function getCanonicalNavigationUrl(route) {
+    const baseUrl =
+        window.location.pathname +
+        window.location.search;
+
+    return route
+        ? `${baseUrl}#${route}`
+        : baseUrl;
+}
+
+function updateBrowserUrl(route, mode = 'push') {
+    if (mode === 'none') return;
+
+    const targetUrl =
+        getCanonicalNavigationUrl(route);
+
+    const currentUrl =
+        window.location.pathname +
+        window.location.search +
+        window.location.hash;
+
+    // Comparing href also handles an empty trailing "#".
+    const absoluteTargetUrl = new URL(
+        targetUrl,
+        window.location.href
+    ).href;
+
+    if (
+        targetUrl === currentUrl &&
+        absoluteTargetUrl === window.location.href
+    ) {
+        return;
+    }
+
+    if (mode === 'replace') {
+        window.history.replaceState(
+            window.history.state,
+            '',
+            targetUrl
+        );
+    } else if (mode === 'push') {
+        window.history.pushState(
+            window.history.state,
+            '',
+            targetUrl
+        );
+    }
+}
+
+function applyNavigationRoute(route) {
+    const { destination } =
+        resolveNavigationRoute(route);
+
+    closeLauncher();
+
+    switch (destination.type) {
+        case 'desktop':
+            activeApplication = null;
+            activeFolder = null;
+            selectedDesktopIcon = null;
+
+            closeTerminal();
+            break;
+
+        case 'folder':
+            activeApplication = null;
+            activeFolder = destination.folder;
+            selectedDesktopIcon = destination.folder;
+
+            closeTerminal();
+            break;
+
+        case 'application':
+            closeTerminal();
+
+            activeFolder =
+                destination.folder ?? null;
+
+            selectedDesktopIcon =
+                destination.folder ??
+                (
+                    destination.application ===
+                    'Message Center'
+                        ? 'My Network'
+                        : null
+                );
+
+            launchApplication(
+                destination.application
+            );
+            break;
+
+        case 'terminal':
+            activeApplication = null;
+            activeFolder = null;
+            selectedDesktopIcon = 'Terminal';
+
+            openTerminal();
+            break;
+    }
+}
+
+function navigateToRoute(
+    requestedRoute,
+    { historyMode = 'push' } = {}
+) {
+    if (!bootCompleted) return;
+
+    const { route } =
+        resolveNavigationRoute(requestedRoute);
+
+    // Do not reactivate an already active destination.
+    // This also prevents duplicate browser event handling.
+    if (currentNavigationRoute === route) {
+        closeLauncher();
+
+        updateBrowserUrl(
+            route,
+            historyMode
+        );
+
+        return;
+    }
+
+    applyNavigationRoute(route);
+
+    currentNavigationRoute = route;
+
+    updateBrowserUrl(
+        route,
+        historyMode
+    );
+}
+
+function navigateToFolder(folder) {
+    if (!bootCompleted) return;
+
+    const route = getRouteForFolder(folder);
+
+    if (route === null) return;
+
+    if (activeApplication) {
+        const applicationRoute =
+            getRouteForApplication(
+                activeApplication
+            );
+
+        const destination =
+            applicationRoute !== null
+                ? navigationRoutes[applicationRoute]
+                : null;
+
+        // Reopen the application's parent explorer
+        // without closing or restarting the application.
+        if (destination?.folder === folder) {
+            activeFolder = folder;
+            selectedDesktopIcon = folder;
+            return;
+        }
+    }
+
+    navigateToRoute(route);
+}
+
+function navigateToApplication(application) {
+    if (!bootCompleted) return;
+
+    // Reboot is an operational command,
+    // not a URL-accessible destination.
+    if (application === 'Reboot...') {
+        launchApplication(application);
+        return;
+    }
+
+    const route =
+        getRouteForApplication(application);
+
+    if (route !== null) {
+        navigateToRoute(route);
+    }
+}
+
+function navigateToTerminal() {
+    navigateToRoute('terminal');
+}
+
+function closeApplication() {
+    if (!activeApplication) return;
+
+    const route =
+        getRouteForApplication(
+            activeApplication
+        );
+
+    const destination =
+        route !== null
+            ? navigationRoutes[route]
+            : null;
+
+    const parentFolder =
+        destination?.folder ?? null;
+
+    const parentRoute =
+        parentFolder
+            ? getRouteForFolder(parentFolder)
+            : '';
+
+    navigateToRoute(
+        parentRoute ?? ''
+    );
+}
+
+function closeFolder() {
+    if (!activeFolder) return;
+
+    // Closing the parent explorer must not
+    // close an application that remains active.
+    if (activeApplication) {
+        activeFolder = null;
+        return;
+    }
+
+    navigateToRoute('');
+}
+
+function closeTerminalAndNavigate() {
+    if (currentNavigationRoute === 'terminal') {
+        navigateToRoute('');
+    } else {
+        closeTerminal();
+    }
+}
+
+function handleBrowserNavigation() {
+    if (!bootCompleted) return;
+
+    const requestedRoute =
+        getCurrentRoute();
+
+    const { route } =
+        resolveNavigationRoute(requestedRoute);
+
+    const canonicalUrl =
+        getCanonicalNavigationUrl(route);
+
+    const canonicalHref = new URL(
+        canonicalUrl,
+        window.location.href
+    ).href;
+
+    const historyMode =
+        window.location.href === canonicalHref
+            ? 'none'
+            : 'replace';
+
+    navigateToRoute(
+        route,
+        { historyMode }
+    );
+}
+
+onMount(() => {
+    window.addEventListener(
+        'hashchange',
+        handleBrowserNavigation
+    );
+
+    window.addEventListener(
+        'popstate',
+        handleBrowserNavigation
+    );
+
+    return () => {
+        window.removeEventListener(
+            'hashchange',
+            handleBrowserNavigation
+        );
+
+        window.removeEventListener(
+            'popstate',
+            handleBrowserNavigation
+        );
+    };
+});
+
+$effect(() => {
+    if (
+        !bootCompleted ||
+        navigationInitialized
+    ) {
+        return;
+    }
+
+    navigationInitialized = true;
+
+    untrack(handleBrowserNavigation);
+});
+
 function handleFolderClick(event, folder) {
+    if (!bootCompleted) return;
+
     selectedDesktopIcon = folder;
 
     if (
@@ -475,18 +971,22 @@ function handleFolderClick(event, folder) {
         folderPointerType === 'touch' ||
         folderPointerType === 'pen'
     ) {
-        activeFolder = folder;
+        navigateToFolder(folder);
     }
 }
 
 function handleFolderDoubleClick(folder) {
+    if (!bootCompleted) return;
+
     if (folderPointerType === 'mouse') {
-        activeFolder = folder;
+        navigateToFolder(folder);
     }
 }
 
 function activateExplorerShortcut(item) {
-    if (item.disabled) return;
+    if (!bootCompleted || item.disabled) {
+        return;
+    }
 
     if (item.external) {
         if (isValidDemoUrl(item.demoUrl)) {
@@ -500,7 +1000,7 @@ function activateExplorerShortcut(item) {
         return;
     }
 
-    launchApplication(item.name);
+    navigateToApplication(item.name);
 }
 
 const applications = [
@@ -541,10 +1041,10 @@ function launchApplication(application) {
     closeLauncher();
 
     if (
-application === 'Calculator' ||
-application === 'Textpad' ||
-application === 'Doc Editor' ||
-application === 'Spreadsheet' ||
+        application === 'Calculator' ||
+        application === 'Textpad' ||
+        application === 'Doc Editor' ||
+        application === 'Spreadsheet' ||
         application === 'Clock' ||
         application === 'Calendar' ||
         application === 'ASCII Donut' ||
@@ -552,15 +1052,21 @@ application === 'Spreadsheet' ||
         application === 'Falling Blocks' ||
         application === 'Breakout' ||
         application === 'RAD with AI' ||
-application === 'Man–Machine Coordination' ||
+        application === 'Man–Machine Coordination' ||
         application === 'Project Manager' ||
+        application === 'City Simulator' ||
         application === 'Message Center'
     ) {
         activeApplication = application;
 
     } else if (application === 'Reboot...') {
+        // Reboot always returns to the normal desktop.
+        updateBrowserUrl('', 'replace');
+
         try {
-            localStorage.removeItem(BOOT_STORAGE_KEY);
+            localStorage.removeItem(
+                BOOT_STORAGE_KEY
+            );
         } catch {
             // Continue if storage is unavailable.
         }
@@ -650,11 +1156,11 @@ class:invisible={bootStage < 17}
     onclick={(event) => {
         selectedDesktopIcon = 'Terminal';
         if (event.detail === 0 || terminalPointerType === 'touch' || terminalPointerType === 'pen') {
-            openTerminal();
+            navigateToTerminal();
         }
     }}
     ondblclick={() => {
-        if (terminalPointerType === 'mouse') openTerminal();
+        if (terminalPointerType === 'mouse') navigateToTerminal();
     }}
     class="explorer-shortcut flex cursor-pointer select-none flex-col items-center gap-2 rounded-lg border border-transparent p-3 text-center focus-visible:outline-2 focus-visible:outline-[var(--desktop-accent)]"
     class:selected={selectedDesktopIcon === 'Terminal'}
@@ -1011,7 +1517,7 @@ transform="translate(32 42)"
                 <button
                     type="button"
                     aria-label="Close Terminal"
-                    onclick={closeTerminal}
+                    onclick={closeTerminalAndNavigate}
                     class="cursor-pointer rounded px-1 hover:bg-slate-600 focus-visible:outline-2 focus-visible:outline-blue-400"
                 >×</button>
             </div>
@@ -1041,7 +1547,7 @@ transform="translate(32 42)"
     title={activeFolder}
     items={folderContents[activeFolder] ?? []}
     onactivate={activateExplorerShortcut}
-    onclose={() => activeFolder = null}
+    onclose={closeFolder}
 />
     {/key}
 {/if}
@@ -1049,7 +1555,7 @@ transform="translate(32 42)"
 {#if activeApplication === 'Calculator'}
     <ApplicationWindow
         title="Calculator"
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Calculator />
     </ApplicationWindow>
@@ -1060,7 +1566,7 @@ transform="translate(32 42)"
         width={760}
         zIndex={34}
         explorer={true}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Textpad />
     </ApplicationWindow>
@@ -1070,7 +1576,7 @@ transform="translate(32 42)"
         title="Doc Editor — Rich Text Editor"
         maximized={true}
         zIndex={34}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <DocEditor />
     </ApplicationWindow>
@@ -1080,7 +1586,7 @@ transform="translate(32 42)"
         title="Spreadsheet — Worksheet"
         maximized={true}
         zIndex={34}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Spreadsheet />
     </ApplicationWindow>
@@ -1088,14 +1594,14 @@ transform="translate(32 42)"
 {:else if activeApplication === 'Clock'}
     <ApplicationWindow
         title="Clock"
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Clock />
     </ApplicationWindow>
 {:else if activeApplication === 'Calendar'}
     <ApplicationWindow
         title="Calendar"
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Calendar />
     </ApplicationWindow>
@@ -1103,7 +1609,7 @@ transform="translate(32 42)"
     <ApplicationWindow
         title="ASCII Donut"
         width={640}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <AsciiDonut />
     </ApplicationWindow>
@@ -1111,7 +1617,7 @@ transform="translate(32 42)"
     <ApplicationWindow
         title="Mines"
         width={360}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Mines />
     </ApplicationWindow>
@@ -1121,7 +1627,7 @@ transform="translate(32 42)"
         title="Falling Blocks"
         width={440}
         explorer={true}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <FallingBlocks />
     </ApplicationWindow>
@@ -1131,9 +1637,19 @@ transform="translate(32 42)"
         title="Breakout"
         width={460}
         explorer={true}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Breakout />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'City Simulator'}
+    <ApplicationWindow
+        title="City Simulator — Urban Development"
+        maximized={true}
+        zIndex={34}
+        onclose={closeApplication}
+    >
+        <CitySimulator />
     </ApplicationWindow>
 
 {:else if activeApplication === 'Project Manager'}
@@ -1141,7 +1657,7 @@ transform="translate(32 42)"
         title="Project Manager"
         width={1200}
         explorer={true}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <ProjectManager />
     </ApplicationWindow>
@@ -1151,7 +1667,7 @@ transform="translate(32 42)"
         width={480}
         zIndex={34}
         explorer={true}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <MessageCenter />
     </ApplicationWindow>
@@ -1160,7 +1676,7 @@ transform="translate(32 42)"
         title="RAD with AI — From Idea to Software Delivery"
         maximized={true}
         zIndex={34}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <RadWithAi />
     </ApplicationWindow>
@@ -1170,7 +1686,7 @@ transform="translate(32 42)"
         title="MMCS — Coordinated Intelligence"
         maximized={true}
         zIndex={34}
-        onclose={() => activeApplication = null}
+        onclose={closeApplication}
     >
         <Mmcs />
     </ApplicationWindow>
@@ -1273,7 +1789,7 @@ class="absolute bottom-full left-0 mb-3 w-[280px] max-w-[calc(100vw-2rem)] round
 {#each productivityApplications as item}
     <button
         type="button"
-        onclick={() => launchApplication(item.name)}
+        onclick={() => navigateToApplication(item.name)}
         class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] focus-visible:outline-2 focus-visible:outline-blue-500"
     >
         <item.icon
@@ -1298,7 +1814,7 @@ onpointerenter={(event) => {
     }
 }}
 onfocus={() => productivityOpen = false}
-onclick={() => launchApplication(application)}
+onclick={() => navigateToApplication(application)}
                                     class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] focus-visible:outline-2 focus-visible:outline-blue-500 active:bg-[#BFDBFE]"
                                 >
                                     <svg
