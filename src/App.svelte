@@ -32,6 +32,9 @@ import DocEditor from './applications/DocEditor.svelte';
 import Spreadsheet from './applications/Spreadsheet.svelte';
 import CitySimulator from './applications/CitySimulator.svelte';
 import { Building2 as CitySimulatorIcon } from 'lucide-svelte';
+
+import PeriodicTable from './applications/PeriodicTable.svelte';
+import { Atom as PeriodicTableIcon } from 'lucide-svelte';
 import { FileText as TextpadIcon } from 'lucide-svelte';
 import Clock from './applications/Clock.svelte';
 import Calendar from './applications/Calendar.svelte';
@@ -41,9 +44,11 @@ import FallingBlocks from './applications/FallingBlocks.svelte';
 import { Blocks as FallingBlocksIcon } from 'lucide-svelte';
 import Breakout from './applications/Breakout.svelte';
 import { Gamepad2 as BreakoutIcon } from 'lucide-svelte';
+import ContactUs from './applications/ContactUs.svelte';
 import MessageCenter from './applications/MessageCenter.svelte';
 import RadWithAi from './applications/RadWithAi.svelte';
 import Mmcs from './applications/Mmcs.svelte';
+import AnpCatalog from './applications/AnpCatalog.svelte';
 import { Presentation as PresentationIcon } from 'lucide-svelte';
 
 import ProjectManager from './applications/ProjectManager.svelte';
@@ -320,7 +325,7 @@ function activateDesktopProject(project) {
         selectedDesktopIcon = 'My Network';
 
         navigateToApplication(
-            'Message Center'
+            'Contact Us'
         );
     }
 }
@@ -352,9 +357,11 @@ let activeApplication = $state(null);
 let maximizedPresentation = $derived(
     activeApplication === 'RAD with AI' ||
     activeApplication === 'Man–Machine Coordination' ||
+    activeApplication === 'ANP Web Store' ||
     activeApplication === 'Doc Editor' ||
     activeApplication === 'Spreadsheet' ||
-    activeApplication === 'City Simulator'
+    activeApplication === 'City Simulator' ||
+    activeApplication === 'Periodic Table'
 );
 
 let activeFolder = $state(null);
@@ -436,6 +443,11 @@ const localApps = [
         name: 'City Simulator',
         icon: CitySimulatorIcon,
         color: '#16A34A'
+    },
+    {
+        name: 'Periodic Table',
+        icon: PeriodicTableIcon,
+        color: '#0891B2'
     }
 ];
 
@@ -470,6 +482,11 @@ const documents = [
         name: 'Man–Machine Coordination',
         icon: PresentationIcon,
         color: '#0D9488'
+    },
+    {
+        name: 'ANP Web Store',
+        icon: PresentationIcon,
+        color: '#0891B2'
     }
 ];
 
@@ -562,6 +579,12 @@ const navigationRoutes = {
         folder: 'Apps'
     },
 
+    'apps/periodic-table': {
+        type: 'application',
+        application: 'Periodic Table',
+        folder: 'Apps'
+    },
+
     'documents/rad-with-ai': {
         type: 'application',
         application: 'RAD with AI',
@@ -574,8 +597,19 @@ const navigationRoutes = {
         folder: 'Documents'
     },
 
+    'documents/anp-catalog': {
+        type: 'application',
+        application: 'ANP Web Store',
+        folder: 'Documents'
+    },
+
     'terminal': {
         type: 'terminal'
+    },
+
+    'contact-us': {
+        type: 'application',
+        application: 'Contact Us'
     },
 
     'message-center': {
@@ -744,8 +778,10 @@ function applyNavigationRoute(route) {
             selectedDesktopIcon =
                 destination.folder ??
                 (
-                    destination.application ===
-                    'Message Center'
+                    [
+                        'Contact Us',
+                        'Message Center'
+                    ].includes(destination.application)
                         ? 'My Network'
                         : null
                 );
@@ -827,7 +863,10 @@ function navigateToFolder(folder) {
     navigateToRoute(route);
 }
 
-function navigateToApplication(application) {
+function navigateToApplication(
+    application,
+    { openParentFolder = true } = {}
+) {
     if (!bootCompleted) return;
 
     // Reboot is an operational command,
@@ -842,6 +881,11 @@ function navigateToApplication(application) {
 
     if (route !== null) {
         navigateToRoute(route);
+
+        if (!openParentFolder) {
+            activeFolder = null;
+            selectedDesktopIcon = null;
+        }
     }
 }
 
@@ -852,22 +896,9 @@ function navigateToTerminal() {
 function closeApplication() {
     if (!activeApplication) return;
 
-    const route =
-        getRouteForApplication(
-            activeApplication
-        );
-
-    const destination =
-        route !== null
-            ? navigationRoutes[route]
-            : null;
-
-    const parentFolder =
-        destination?.folder ?? null;
-
     const parentRoute =
-        parentFolder
-            ? getRouteForFolder(parentFolder)
+        activeFolder
+            ? getRouteForFolder(activeFolder)
             : '';
 
     navigateToRoute(
@@ -1053,8 +1084,11 @@ function launchApplication(application) {
         application === 'Breakout' ||
         application === 'RAD with AI' ||
         application === 'Man–Machine Coordination' ||
+        application === 'ANP Web Store' ||
         application === 'Project Manager' ||
         application === 'City Simulator' ||
+        application === 'Periodic Table' ||
+        application === 'Contact Us' ||
         application === 'Message Center'
     ) {
         activeApplication = application;
@@ -1474,32 +1508,35 @@ transform="translate(32 42)"
             <span>◈ Welcome — Software Engineering Portfolio</span>
 
             <div class="flex shrink-0 items-center gap-2 text-xl leading-none text-[#CBD5E1] lg:gap-4">
+			<!--
                 <span>−</span>
                 <span>□</span>
                 <span>×</span>
+			-->
             </div>
         </div>
 
         <div class="px-4 py-4 lg:px-6 lg:py-5">
             <p class="text-[10px] tracking-[0.2em] text-[#93C5FD]">
-                SOFTWARE DELIVERY FACTORY
+                NOTEBOOK
             </p>
 
             <h2 class="mt-2 text-2xl font-bold text-[#F8FAFC]">
-                From Idea to Delivery.
+                Hello my name is Juan, welcome to my portfolio.
             </h2>
 
             <p class="mt-1 text-[15px] text-[#A5B4FC]">
-                Concept. Engineering. Execution. Delivery.
+                An ongoing collection of software projects.
             </p>
 
             <p class="mt-4 text-xs leading-relaxed text-[#CBD5E1]">
-                Transforming ideas into working software through disciplined engineering, verification, and delivery.
+                Ideas are not the problem. Knowing which ones to implement is. <br /> What should I build next?
             </p>
-
+<!--
             <div class="mt-5 inline-flex rounded-md bg-[#2563EB] px-7 py-2 text-xs font-medium text-white">
                 Explore projects
             </div>
+ -->
         </div>
     </section>
 
@@ -1642,6 +1679,16 @@ transform="translate(32 42)"
         <Breakout />
     </ApplicationWindow>
 
+{:else if activeApplication === 'Periodic Table'}
+    <ApplicationWindow
+        title="Periodic Table — Chemical Elements"
+        maximized={true}
+        zIndex={34}
+        onclose={closeApplication}
+    >
+        <PeriodicTable />
+    </ApplicationWindow>
+
 {:else if activeApplication === 'City Simulator'}
     <ApplicationWindow
         title="City Simulator — Urban Development"
@@ -1661,6 +1708,20 @@ transform="translate(32 42)"
     >
         <ProjectManager />
     </ApplicationWindow>
+{:else if activeApplication === 'Contact Us'}
+    <ApplicationWindow
+        title="Contact Us"
+        width={460}
+        zIndex={34}
+        explorer={true}
+        onclose={closeApplication}
+    >
+        <ContactUs
+            onOpenMessageCenter={() =>
+                navigateToApplication('Message Center')}
+        />
+    </ApplicationWindow>
+
 {:else if activeApplication === 'Message Center'}
     <ApplicationWindow
         title="Message Center"
@@ -1689,6 +1750,16 @@ transform="translate(32 42)"
         onclose={closeApplication}
     >
         <Mmcs />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'ANP Web Store'}
+    <ApplicationWindow
+        title="ANP Web Store — Application-Native Persistence"
+        maximized={true}
+        zIndex={34}
+        onclose={closeApplication}
+    >
+        <AnpCatalog />
     </ApplicationWindow>
 {/if}
 
@@ -1789,7 +1860,9 @@ class="absolute bottom-full left-0 mb-3 w-[280px] max-w-[calc(100vw-2rem)] round
 {#each productivityApplications as item}
     <button
         type="button"
-        onclick={() => navigateToApplication(item.name)}
+onclick={() => navigateToApplication(item.name, {
+    openParentFolder: false
+})}
         class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] focus-visible:outline-2 focus-visible:outline-blue-500"
     >
         <item.icon
@@ -1814,7 +1887,9 @@ onpointerenter={(event) => {
     }
 }}
 onfocus={() => productivityOpen = false}
-onclick={() => navigateToApplication(application)}
+onclick={() => navigateToApplication(application, {
+    openParentFolder: false
+})}
                                     class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#172554] hover:bg-[#DBEAFE] focus-visible:outline-2 focus-visible:outline-blue-500 active:bg-[#BFDBFE]"
                                 >
                                     <svg
