@@ -44,6 +44,8 @@ import FallingBlocks from './applications/FallingBlocks.svelte';
 import { Blocks as FallingBlocksIcon } from 'lucide-svelte';
 import Breakout from './applications/Breakout.svelte';
 import { Gamepad2 as BreakoutIcon } from 'lucide-svelte';
+import AppInvaders from './applications/AppInvaders.svelte';
+import { Rocket as AppInvadersIcon } from 'lucide-svelte';
 import ContactUs from './applications/ContactUs.svelte';
 import MessageCenter from './applications/MessageCenter.svelte';
 import RadWithAi from './applications/RadWithAi.svelte';
@@ -435,6 +437,11 @@ const localApps = [
         color: '#EA580C'
     },
     {
+        name: 'App Invaders',
+        icon: AppInvadersIcon,
+        color: '#16A34A'
+    },
+    {
         name: 'Project Manager',
         icon: ProjectManagerIcon,
         color: '#2563EB'
@@ -564,6 +571,12 @@ const navigationRoutes = {
     'apps/breakout': {
         type: 'application',
         application: 'Breakout',
+        folder: 'Apps'
+    },
+
+    'apps/app-invaders': {
+        type: 'application',
+        application: 'App Invaders',
         folder: 'Apps'
     },
 
@@ -1082,6 +1095,7 @@ function launchApplication(application) {
         application === 'Mines' ||
         application === 'Falling Blocks' ||
         application === 'Breakout' ||
+        application === 'App Invaders' ||
         application === 'RAD with AI' ||
         application === 'Man–Machine Coordination' ||
         application === 'ANP Web Store' ||
@@ -1677,6 +1691,16 @@ transform="translate(32 42)"
         onclose={closeApplication}
     >
         <Breakout />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'App Invaders'}
+    <ApplicationWindow
+        title="App Invaders"
+        width={560}
+        explorer={true}
+        onclose={closeApplication}
+    >
+        <AppInvaders />
     </ApplicationWindow>
 
 {:else if activeApplication === 'Periodic Table'}
