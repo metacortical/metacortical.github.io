@@ -46,6 +46,10 @@ import Breakout from './applications/Breakout.svelte';
 import { Gamepad2 as BreakoutIcon } from 'lucide-svelte';
 import AppInvaders from './applications/AppInvaders.svelte';
 import { Rocket as AppInvadersIcon } from 'lucide-svelte';
+import GuideAFrog from './applications/GuideAFrog.svelte';
+import GuideAFrogIcon from './components/GuideAFrogIcon.svelte';
+import GravitySim from './applications/GravitySim.svelte';
+import { Orbit as GravitySimIcon } from 'lucide-svelte';
 import ContactUs from './applications/ContactUs.svelte';
 import MessageCenter from './applications/MessageCenter.svelte';
 import RadWithAi from './applications/RadWithAi.svelte';
@@ -363,6 +367,7 @@ let maximizedPresentation = $derived(
     activeApplication === 'Doc Editor' ||
     activeApplication === 'Spreadsheet' ||
     activeApplication === 'City Simulator' ||
+    activeApplication === 'GravitySim' ||
     activeApplication === 'Periodic Table'
 );
 
@@ -440,6 +445,16 @@ const localApps = [
         name: 'App Invaders',
         icon: AppInvadersIcon,
         color: '#16A34A'
+    },
+    {
+        name: 'Guide A Frog',
+        icon: GuideAFrogIcon,
+        color: '#16A34A'
+    },
+    {
+        name: 'GravitySim',
+        icon: GravitySimIcon,
+        color: '#7C3AED'
     },
     {
         name: 'Project Manager',
@@ -577,6 +592,18 @@ const navigationRoutes = {
     'apps/app-invaders': {
         type: 'application',
         application: 'App Invaders',
+        folder: 'Apps'
+    },
+
+    'apps/guide-a-frog': {
+        type: 'application',
+        application: 'Guide A Frog',
+        folder: 'Apps'
+    },
+
+    'apps/gravitysim': {
+        type: 'application',
+        application: 'GravitySim',
         folder: 'Apps'
     },
 
@@ -1096,6 +1123,8 @@ function launchApplication(application) {
         application === 'Falling Blocks' ||
         application === 'Breakout' ||
         application === 'App Invaders' ||
+        application === 'Guide A Frog' ||
+        application === 'GravitySim' ||
         application === 'RAD with AI' ||
         application === 'Man–Machine Coordination' ||
         application === 'ANP Web Store' ||
@@ -1701,6 +1730,26 @@ transform="translate(32 42)"
         onclose={closeApplication}
     >
         <AppInvaders />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'Guide A Frog'}
+    <ApplicationWindow
+        title="Guide A Frog"
+        width={560}
+        explorer={true}
+        onclose={closeApplication}
+    >
+        <GuideAFrog />
+    </ApplicationWindow>
+
+{:else if activeApplication === 'GravitySim'}
+    <ApplicationWindow
+        title="GravitySim — Gravitational Simulation"
+        maximized={true}
+        zIndex={34}
+        onclose={closeApplication}
+    >
+        <GravitySim />
     </ApplicationWindow>
 
 {:else if activeApplication === 'Periodic Table'}
